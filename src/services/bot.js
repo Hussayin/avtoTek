@@ -1,171 +1,124 @@
-import { Telegraf } from "telegraf";
-import { initializeApp, cert } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
-import { createRequire } from "module";
-
-const require = createRequire(import.meta.url);
-const serviceAccount = require("./serviceAccountKey.json");
-
-initializeApp({
-  credential: cert(serviceAccount),
-});
-
-const db = getFirestore();
-
-const BOT_TOKEN = "8911264991:AAFCfdZdZmZPsLx_oNpfsxC4bKqoeX2IdDA";
-const bot = new Telegraf(BOT_TOKEN);
-
+// Post matnini pars (tahlil) qilish funksiyasi
 function parseCarPost(text, messageId) {
   if (!text) return null;
 
-  const lines = text
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
-
-  const carData = {
+  const lines = text.split("\n");
+  const data = {
     messageId: messageId,
-    createdAt: new Date(),
-    name: "",
-    listingId: "",
-    price: 0,
-    year: 2024,
-    mileage: 0,
-    gearbox: "-",
-    color: "-",
-    engine: "-",
-    fuel: "-",
-    location: "Toshkent sh.",
-    date: new Date().toLocaleDateString("ru-RU"),
-    description: "",
-    vin: "-",
-    instagram: "",
-    youtube: "",
-    images: [],
-    status: "active", // Sukut bo'yicha e'lon faol bo'ladi
+    updatedAt: new Date(),
   };
 
+  let isAuction = false;
+  let type = "market";
+
+  // WebP rasmlar ro'yxati uchun
+  const images = [];
+
   lines.forEach((line) => {
-    const lower = line.toLowerCase();
+    const trimmedLine = line.trim();
+    if (!trimmedLine) return;
 
-    // 1. HOLAT / STATUS TEKSHIRUVI
-    if (lower.startsWith("holat:") || lower.startsWith("status:")) {
-      const statusValue = line
-        .substring(line.indexOf(":") + 1)
-        .trim()
-        .toLowerCase();
-
-      if (
-        statusValue === "no-active" ||
-        statusValue === "noactive" ||
-        statusValue === "sotildi" ||
-        statusValue === "inactive" ||
-        statusValue === "no active"
-      ) {
-        carData.status = "no-active";
+    // 1. TYPE VA AUKSION BAYROGINI ANIQLASH
+    if (trimmedLine.toLowerCase().startsWith("type:")) {
+      const typeValue = trimmedLine.split(":")[1].trim().toLowerCase();
+      if (typeValue === "auction") {
+        isAuction = true;
+        type = "auction";
       } else {
-        carData.status = "active";
+        isAuction = false;
+        type = "market";
       }
     }
 
-    // 2. STANDART MAYDONLARNI O'QISH
-    else if (lower.startsWith("id:")) {
-      carData.listingId = line.replace(/^id:/i, "").trim();
-    } else if (lower.startsWith("nomi:")) {
-      carData.name = line.replace(/^nomi:/i, "").trim();
-    } else if (lower.startsWith("vin:")) {
-      carData.vin = line.replace(/^vin:/i, "").trim();
-    } else if (lower.startsWith("narxi:")) {
-      carData.price = parseInt(line.replace(/[^\d]/g, ""), 10) || 0;
-    } else if (lower.startsWith("yili:")) {
-      carData.year = parseInt(line.replace(/[^\d]/g, ""), 10) || 2024;
-    } else if (lower.startsWith("probeg:")) {
-      carData.mileage = parseInt(line.replace(/[^\d]/g, ""), 10) || 0;
-    } else if (lower.startsWith("korobka:")) {
-      carData.gearbox = line.replace(/^korobka:/i, "").trim();
-    } else if (lower.startsWith("rangi:")) {
-      carData.color = line.replace(/^rangi:/i, "").trim();
-    } else if (lower.startsWith("motor:")) {
-      carData.engine = line.replace(/^motor:/i, "").trim();
-    } else if (lower.startsWith("yoqilgi:") || lower.startsWith("yoqilg'i:")) {
-      carData.fuel = line.replace(/^yoqilg'?i:/i, "").trim();
-    } else if (lower.startsWith("joy:")) {
-      carData.location = line.replace(/^joy:/i, "").trim();
-    } else if (lower.startsWith("sana:")) {
-      carData.date = line.replace(/^sana:/i, "").trim();
-    } else if (lower.startsWith("tavsif:")) {
-      carData.description = line.replace(/^tavsif:/i, "").trim();
+    // 🔥 Auksion sarlavhasi bo'yicha ham qo'shimcha mantiq
+    if (trimmedLine.includes("🔥 AUKSION POSTI 🔥")) {
+      isAuction = true;
+      type = "auction";
     }
 
-    // 3. RASMLAR LINKINI OLISH
-    if (/^rasm\d*:/i.test(lower)) {
-      const imgUrl = line.substring(line.indexOf(":") + 1).trim();
-      if (imgUrl.startsWith("http")) {
-        carData.images.push(imgUrl);
+    // 2. QIOMATLARNI O'QISH
+    if (trimmedLine.startsWith("ID:"))
+      data.carId = trimmedLine.replace("ID:", "").trim();
+    if (trimmedLine.startsWith("Holat:"))
+      data.status = trimmedLine.replace("Holat:", "").trim();
+    if (trimmedLine.startsWith("Nomi:"))
+      data.name = trimmedLine.replace("Nomi:", "").trim();
+    if (trimmedLine.startsWith("VIN:"))
+      data.vin = trimmedLine.replace("VIN:", "").trim();
+    if (trimmedLine.startsWith("Narxi:"))
+      data.price = Number(trimmedLine.replace(/[^0-9]/g, "")) || 0;
+    if (trimmedLine.startsWith("Boshlang'ich narx:")) {
+      data.startingPrice = Number(trimmedLine.replace(/[^0-9]/g, "")) || 0;
+      data.currentPrice = data.startingPrice; // Auksion boshlang'ich narxi
+    }
+    if (trimmedLine.startsWith("Stavka qadami:"))
+      data.bidStep = Number(trimmedLine.replace(/[^0-9]/g, "")) || 100;
+    if (trimmedLine.startsWith("Tugash vaqti:"))
+      data.endTime = trimmedLine.replace("Tugash vaqti:", "").trim();
+    if (trimmedLine.startsWith("Yili:"))
+      data.year = trimmedLine.replace("Yili:", "").trim();
+    if (trimmedLine.startsWith("Probeg:"))
+      data.mileage = trimmedLine.replace("Probeg:", "").trim();
+    if (trimmedLine.startsWith("Korobka:"))
+      data.gearbox = trimmedLine.replace("Korobka:", "").trim();
+    if (trimmedLine.startsWith("Rangi:"))
+      data.color = trimmedLine.replace("Rangi:", "").trim();
+    if (trimmedLine.startsWith("Motor:"))
+      data.engine = trimmedLine.replace("Motor:", "").trim();
+    if (trimmedLine.startsWith("Yoqilgi:"))
+      data.fuel = trimmedLine.replace("Yoqilgi:", "").trim();
+    if (trimmedLine.startsWith("Joy:"))
+      data.location = trimmedLine.replace("Joy:", "").trim();
+    if (trimmedLine.startsWith("Instagram:"))
+      data.instagram = trimmedLine.replace("Instagram:", "").trim();
+    if (trimmedLine.startsWith("Youtube:"))
+      data.youtube = trimmedLine.replace("Youtube:", "").trim();
+    if (trimmedLine.startsWith("Tavsif:"))
+      data.description = trimmedLine.replace("Tavsif:", "").trim();
+
+    // 3. RASMLARNI YI'G'ISH (ImgBB WebP URL lar)
+    if (trimmedLine.match(/^Rasm\d+:/i)) {
+      const urlMatches = trimmedLine.match(/https?:\/\/[^\s]+/);
+      if (urlMatches && urlMatches[0]) {
+        images.push(urlMatches[0]);
       }
-    }
-
-    // 4. INSTAGRAM VA YOUTUBE HAVOLALARI
-    if (lower.startsWith("instagram:")) {
-      const url = line.substring(line.indexOf(":") + 1).trim();
-      if (url.startsWith("http")) carData.instagram = url;
-    } else if (lower.includes("instagram.com") && !carData.instagram) {
-      const match = line.match(/(https?:\/\/[^\s]+)/g);
-      if (match && match[0]) carData.instagram = match[0].trim();
-    }
-
-    if (lower.startsWith("youtube:")) {
-      const url = line.substring(line.indexOf(":") + 1).trim();
-      if (url.startsWith("http")) carData.youtube = url;
-    } else if (
-      (lower.includes("youtube.com") || lower.includes("youtu.be")) &&
-      !carData.youtube
-    ) {
-      const match = line.match(/(https?:\/\/[^\s]+)/g);
-      if (match && match[0]) carData.youtube = match[0].trim();
     }
   });
 
-  carData.image = carData.images[0] || "";
+  data.isAuction = isAuction;
+  data.type = type;
+  data.images = images;
 
-  return carData.name ? carData : null;
+  return data;
 }
 
+// BOT LISTENERINGIZ (BOT EVENT HANDLER)
 bot.on(["message", "channel_post", "edited_channel_post"], async (ctx) => {
   try {
     const post = ctx.channelPost || ctx.editedChannelPost || ctx.message;
     const text = post.text || post.caption || "";
 
-    console.log(`📩 Yangi/Tahrirlangan xabar keldi (ID: ${post.message_id})`);
-
     const carData = parseCarPost(text, post.message_id);
 
-    if (!carData) {
-      console.log("⚠️ Xabar formatga mos kelmadi ('Nomi:' topilmadi).");
-      return;
+    if (!carData) return;
+
+    // AGAR AUKSION BO'LSA - Faqat auctions kolleksiyasiga yozadi
+    if (carData.isAuction) {
+      await db
+        .collection("auctions")
+        .doc(`post_${post.message_id}`)
+        .set(carData, { merge: true });
+      console.log(`🔥 Auksion saqlandi: post_${post.message_id}`);
     }
-
-    await db
-      .collection("cars")
-      .doc(`post_${post.message_id}`)
-      .set(carData, { merge: true });
-
-    console.log(`✅ Firestore'ga saqlandi: post_${post.message_id}`);
-    console.log(`📌 E'lon Holati: [ ${carData.status.toUpperCase()} ]`);
-    console.log("📸 Instagram link:", carData.instagram || "Mavjud emas");
-    console.log("🎥 Youtube link:", carData.youtube || "Mavjud emas");
+    // ODDIY MASHINA BO'LSA - Faqat cars kolleksiyasiga yozadi
+    else {
+      await db
+        .collection("cars")
+        .doc(`post_${post.message_id}`)
+        .set(carData, { merge: true });
+      console.log(`🚗 Oddiy mashina saqlandi: post_${post.message_id}`);
+    }
   } catch (error) {
     console.error("❌ Firestore-ga yozishda xato:", error);
   }
 });
-
-bot
-  .launch()
-  .then(() =>
-    console.log(
-      "🚀 AvtoTek Bot muvaffaqiyatli ishga tushdi va loyihangizga ulandi!"
-    )
-  );
-
-process.once("SIGINT", () => bot.stop("SIGINT"));
-process.once("SIGTERM", () => bot.stop("SIGTERM"));

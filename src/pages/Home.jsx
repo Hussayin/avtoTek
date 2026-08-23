@@ -8,28 +8,41 @@ import FilterModal from "./FilterModal";
 import { LuRefreshCw } from "react-icons/lu";
 import { useCars } from "./UseCars";
 
-function parseListingDate(dateStr) {
-  if (!dateStr) return null;
-  const lowerStr = dateStr.toString().trim().toLowerCase();
+function parseListingDate(car) {
+  if (!car) return null;
 
-  if (lowerStr === "bugun") return new Date();
-  if (lowerStr === "kecha") {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    return d;
+  // 1. Agar matndan olingan car.date bo'lsa
+  if (car.date) {
+    const lowerStr = car.date.toString().trim().toLowerCase();
+
+    if (lowerStr === "bugun") return new Date();
+    if (lowerStr === "kecha") {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return d;
+    }
+
+    const parts = lowerStr.split(".");
+    if (parts.length === 3) {
+      const [day, month, year] = parts.map((p) => parseInt(p, 10));
+      if (day && month && year) {
+        return new Date(year, month - 1, day);
+      }
+    }
   }
 
-  const parts = lowerStr.split(".");
-  if (parts.length !== 3) return null;
+  // 2. Agar car.date bo'lmasa, Firestore createdAt dan foydalanish
+  if (car.createdAt) {
+    return car.createdAt.toDate
+      ? car.createdAt.toDate()
+      : new Date(car.createdAt);
+  }
 
-  const [day, month, year] = parts.map((p) => parseInt(p, 10));
-  if (!day || !month || !year) return null;
-
-  return new Date(year, month - 1, day);
+  return null;
 }
 
-function isTodayOrYesterday(dateStr) {
-  const listingDate = parseListingDate(dateStr);
+function isTodayOrYesterday(car) {
+  const listingDate = parseListingDate(car);
   if (!listingDate) return false;
 
   const today = new Date();
@@ -53,7 +66,13 @@ const Home = () => {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const dailyCars = cars.filter((car) => isTodayOrYesterday(car.date));
+  // 1. Faqat auksion bo'lmagan oddiy mashinalarni ajratish
+  const marketCars = cars.filter(
+    (car) => !car.isAuction && car.type !== "auction"
+  );
+
+  // 2. Bugun va kecha joylangan mashinalarni filtrlash
+  const dailyCars = marketCars.filter((car) => isTodayOrYesterday(car));
 
   return (
     <div>
@@ -107,13 +126,13 @@ const Home = () => {
         onClose={() => setIsSearchOpen(false)}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
-        cars={cars}
+        cars={marketCars}
       />
 
       <FilterModal
         isOpen={isFilterOpen}
         onClose={() => setIsFilterOpen(false)}
-        cars={cars}
+        cars={marketCars}
       />
     </div>
   );

@@ -118,7 +118,7 @@ const Navbar = () => {
                   </NavLink>
 
                   <NavLink
-                    to="/market"
+                    to="/bozor"
                     onClick={() => setIsOpen(false)}
                     className={({ isActive }) =>
                       `flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium transition-all ${

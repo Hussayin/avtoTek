@@ -1,7 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 
-// Firebase avtotek-v2 konfiguratsiyasi
 const firebaseConfig = {
   apiKey: "AIzaSyBC-5cyQh72SBqf4gquzp6QGDkW5_nIXI0",
   authDomain: "avtotek-v2.firebaseapp.com",
@@ -13,5 +12,6 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-// Firestore ma'lumotlar bazasini eksport qilamiz
+// Firestore bazasini eksport qilish
 export const db = getFirestore(app);
+export default app;

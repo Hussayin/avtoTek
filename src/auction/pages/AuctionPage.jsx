@@ -1,0 +1,94 @@
+import React, { useState, useEffect } from "react";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "../services/firebase";
+import AuctionCard from "../components/AuctionCard";
+import AuctionDetailModal from "../components/AuctionDetailModal";
+
+const AuctionPage = () => {
+  const [auctions, setAuctions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedAuction, setSelectedAuction] = useState(null);
+
+  const isApproved = true;
+
+  useEffect(() => {
+    try {
+      // FAQAT FAOL AUKSION POSTLARINI OLISH
+      const q = query(
+        collection(db, "auctions"),
+        where("isAuction", "==", true)
+      );
+
+      const unsubscribe = onSnapshot(
+        q,
+        (snapshot) => {
+          const list = snapshot.docs
+            .map((doc) => ({
+              id: doc.id,
+              ...doc.data(),
+            }))
+            // Active holatdagilarni filtrlash (no-active bo'lganlar ko'rinmaydi)
+            .filter((item) => item.status !== "no-active");
+
+          setAuctions(list);
+          setLoading(false);
+        },
+        (error) => {
+          console.error("Auksionlarni yuklashda xato:", error);
+          setLoading(false);
+        }
+      );
+
+      return () => unsubscribe();
+    } catch (err) {
+      console.error("Firestore ulanish xatosi:", err);
+      setLoading(false);
+    }
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-24 p-4">
+      <div className="mb-5">
+        <h1 className="text-2xl font-black text-slate-900">Auksionlar</h1>
+        <p className="text-xs text-slate-500 mt-0.5">
+          Eng so'nggi takliflar va auksion savdolari
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="grid grid-cols-2 gap-3">
+          {[1, 2].map((n) => (
+            <div
+              key={n}
+              className="bg-white rounded-2xl h-64 animate-pulse border p-3"
+            />
+          ))}
+        </div>
+      ) : auctions && auctions.length > 0 ? (
+        <div className="grid grid-cols-2 gap-3">
+          {auctions.map((auction) => (
+            <AuctionCard
+              key={auction.id || auction.messageId}
+              item={auction}
+              onClick={() => setSelectedAuction(auction)}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="py-20 text-center text-slate-400 text-sm">
+          Hozircha faol auksionlar mavjud emas
+        </div>
+      )}
+
+      {selectedAuction && (
+        <AuctionDetailModal
+          auction={selectedAuction}
+          isApproved={isApproved}
+          onClose={() => setSelectedAuction(null)}
+        />
+      )}
+    </div>
+  );
+};
+
+export default AuctionPage;

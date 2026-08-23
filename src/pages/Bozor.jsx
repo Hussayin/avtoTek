@@ -14,6 +14,11 @@ const Bozor = () => {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
+  // Faqat auksion bo'lmagan (oddiy sotiladigan) mashinalarni ajratib olish
+  const marketCars = cars.filter(
+    (car) => !car.isAuction && car.type !== "auction"
+  );
+
   return (
     <div>
       <Navbar />
@@ -27,7 +32,9 @@ const Bozor = () => {
         <div className="flex items-center justify-between mb-2">
           <div>
             <h2 className="text-lg font-bold text-slate-900">Bozor</h2>
-            <p className="text-xs text-slate-400">{cars.length} ta e'lon</p>
+            <p className="text-xs text-slate-400">
+              {marketCars.length} ta e'lon
+            </p>
           </div>
 
           <button
@@ -51,9 +58,9 @@ const Bozor = () => {
               />
             ))}
           </div>
-        ) : cars.length > 0 ? (
+        ) : marketCars.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-            {cars.map((car) => (
+            {marketCars.map((car) => (
               <CarCard key={car.id} car={car} />
             ))}
           </div>
@@ -69,13 +76,13 @@ const Bozor = () => {
         onClose={() => setIsSearchOpen(false)}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
-        cars={cars}
+        cars={marketCars}
       />
 
       <FilterModal
         isOpen={isFilterOpen}
         onClose={() => setIsFilterOpen(false)}
-        cars={cars}
+        cars={marketCars}
       />
     </div>
   );
