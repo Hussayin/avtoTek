@@ -15,46 +15,60 @@ const db = getFirestore();
 const BOT_TOKEN = "8911264991:AAFCfdZdZmZPsLx_oNpfsxC4bKqoeX2IdDA";
 const bot = new Telegraf(BOT_TOKEN);
 
-// Telegram kanalingiz ID si yoki username-i (masalan: "@kanal_username" yoki "-100123456789")
-const CHANNEL_ID = "@DataBaseForAvtoTek"; // <-- Shu yerga kanalingiz nomini yoki ID sini yozing
+// Har ikkala kanal uchun ID/username
+const MARKET_CHANNEL_ID = "@DataBaseForAvtoTek"; // Bozor (cars) postlari kanali
+const AUCTION_CHANNEL_ID = "@AvtoTekAuksiyon"; // <-- O'zingizning auksion kanali username/ID sini yozing
 
-async function cleanupTestData() {
-  console.log("🧹 Test ma'lumotlarini o'chirish boshlandi...\n");
+// Universal tozalash funksiyasi: kolleksiya nomi + tegishli Telegram kanalini oladi
+async function cleanupCollection(collectionName, channelId) {
+  console.log(`\n🧹 "${collectionName}" kolleksiyasini tozalash boshlandi...`);
 
-  try {
-    // 1. Firestore'dan barcha 'cars' hujjatlarini olish
-    const snapshot = await db.collection("cars").get();
+  const snapshot = await db.collection(collectionName).get();
 
-    if (snapshot.empty) {
-      console.log("ℹ️ Firestore'da hech qanday ma'lumot topilmadi.");
-      return;
-    }
+  if (snapshot.empty) {
+    console.log(
+      `ℹ️ "${collectionName}" ichida hech qanday ma'lumot topilmadi.`
+    );
+    return;
+  }
 
-    console.log(`📦 Jami topilgan e'lonlar soni: ${snapshot.size} ta\n`);
+  console.log(`📦 Jami topilgan e'lonlar soni: ${snapshot.size} ta`);
 
-    for (const doc of snapshot.docs) {
-      const carData = doc.data();
-      const messageId = carData.messageId;
+  for (const doc of snapshot.docs) {
+    const data = doc.data();
+    const messageId = data.messageId;
 
-      // 2. Telegram kanaldan postni o'chirish
-      if (messageId && CHANNEL_ID !== "@KANALINGIZ_USERNAME") {
-        try {
-          await bot.telegram.deleteMessage(CHANNEL_ID, messageId);
-          console.log(`🗑️ Telegram post o'chirildi (Message ID: ${messageId})`);
-        } catch (tgErr) {
-          console.log(
-            `⚠️ Telegram post ${messageId} o'chirilmadi (balki u allaqachon o'chirilgan):`,
-            tgErr.message
-          );
-        }
+    // Telegram kanaldan postni o'chirish
+    if (messageId && channelId) {
+      try {
+        await bot.telegram.deleteMessage(channelId, messageId);
+        console.log(
+          `🗑️ Telegram post o'chirildi (${collectionName}, Message ID: ${messageId})`
+        );
+      } catch (tgErr) {
+        console.log(
+          `⚠️ ${collectionName} posti ${messageId} o'chirilmadi (balki allaqachon o'chirilgan):`,
+          tgErr.message
+        );
       }
-
-      // 3. Firestore'dan hujjatni o'chirish
-      await db.collection("cars").doc(doc.id).delete();
-      console.log(`✅ Firestore'dan o'chirildi: ${doc.id}`);
     }
 
-    console.log("\n🎉 Barcha test ma'lumotlari muvaffaqiyatli o'chirildi!");
+    // Firestore'dan hujjatni o'chirish
+    await db.collection(collectionName).doc(doc.id).delete();
+    console.log(`✅ Firestore'dan o'chirildi (${collectionName}): ${doc.id}`);
+  }
+
+  console.log(`🎉 "${collectionName}" kolleksiyasi to'liq tozalandi!`);
+}
+
+async function cleanupAllData() {
+  try {
+    await cleanupCollection("cars", MARKET_CHANNEL_ID);
+    await cleanupCollection("auctions", AUCTION_CHANNEL_ID);
+
+    console.log(
+      "\n🎉🎉 Barcha (bozor + auksion) test ma'lumotlari muvaffaqiyatli o'chirildi!"
+    );
   } catch (error) {
     console.error("❌ O'chirishda xatolik yuz berdi:", error);
   } finally {
@@ -62,4 +76,4 @@ async function cleanupTestData() {
   }
 }
 
-cleanupTestData();
+cleanupAllData();
