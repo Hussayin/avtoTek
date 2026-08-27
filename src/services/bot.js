@@ -1,3 +1,20 @@
+import { Telegraf } from "telegraf";
+import { initializeApp, cert } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
+import { createRequire } from "module";
+
+const require = createRequire(import.meta.url);
+const serviceAccount = require("./serviceAccountKey.json");
+
+initializeApp({
+  credential: cert(serviceAccount),
+});
+
+const db = getFirestore();
+
+const BOT_TOKEN = "8911264991:AAFCfdZdZmZPsLx_oNpfsxC4bKqoeX2IdDA";
+const bot = new Telegraf(BOT_TOKEN);
+
 // Post matnini pars (tahlil) qilish funksiyasi
 function parseCarPost(text, messageId) {
   if (!text) return null;
@@ -11,14 +28,12 @@ function parseCarPost(text, messageId) {
   let isAuction = false;
   let type = "market";
 
-  // WebP rasmlar ro'yxati uchun
   const images = [];
 
   lines.forEach((line) => {
     const trimmedLine = line.trim();
     if (!trimmedLine) return;
 
-    // 1. TYPE VA AUKSION BAYROGINI ANIQLASH
     if (trimmedLine.toLowerCase().startsWith("type:")) {
       const typeValue = trimmedLine.split(":")[1].trim().toLowerCase();
       if (typeValue === "auction") {
@@ -30,13 +45,11 @@ function parseCarPost(text, messageId) {
       }
     }
 
-    // 🔥 Auksion sarlavhasi bo'yicha ham qo'shimcha mantiq
     if (trimmedLine.includes("🔥 AUKSION POSTI 🔥")) {
       isAuction = true;
       type = "auction";
     }
 
-    // 2. QIOMATLARNI O'QISH
     if (trimmedLine.startsWith("ID:"))
       data.carId = trimmedLine.replace("ID:", "").trim();
     if (trimmedLine.startsWith("Holat:"))
@@ -49,7 +62,7 @@ function parseCarPost(text, messageId) {
       data.price = Number(trimmedLine.replace(/[^0-9]/g, "")) || 0;
     if (trimmedLine.startsWith("Boshlang'ich narx:")) {
       data.startingPrice = Number(trimmedLine.replace(/[^0-9]/g, "")) || 0;
-      data.currentPrice = data.startingPrice; // Auksion boshlang'ich narxi
+      data.currentPrice = data.startingPrice;
     }
     if (trimmedLine.startsWith("Stavka qadami:"))
       data.bidStep = Number(trimmedLine.replace(/[^0-9]/g, "")) || 100;
@@ -69,6 +82,11 @@ function parseCarPost(text, messageId) {
       data.fuel = trimmedLine.replace("Yoqilgi:", "").trim();
     if (trimmedLine.startsWith("Joy:"))
       data.location = trimmedLine.replace("Joy:", "").trim();
+    // "Sana:" ni ham o'qiymiz — Home.jsx dagi "bugun/kecha" filtri
+    // (parseListingDate) aynan shu maydonga (car.date) qaraydi,
+    // format Hub'dan kelgan "DD.MM.YYYY" bilan bir xil bo'lishi kerak
+    if (trimmedLine.startsWith("Sana:"))
+      data.date = trimmedLine.replace("Sana:", "").trim();
     if (trimmedLine.startsWith("Instagram:"))
       data.instagram = trimmedLine.replace("Instagram:", "").trim();
     if (trimmedLine.startsWith("Youtube:"))
@@ -76,7 +94,6 @@ function parseCarPost(text, messageId) {
     if (trimmedLine.startsWith("Tavsif:"))
       data.description = trimmedLine.replace("Tavsif:", "").trim();
 
-    // 3. RASMLARNI YI'G'ISH (ImgBB WebP URL lar)
     if (trimmedLine.match(/^Rasm\d+:/i)) {
       const urlMatches = trimmedLine.match(/https?:\/\/[^\s]+/);
       if (urlMatches && urlMatches[0]) {
@@ -92,7 +109,7 @@ function parseCarPost(text, messageId) {
   return data;
 }
 
-// BOT LISTENERINGIZ (BOT EVENT HANDLER)
+// BOT LISTENERI
 bot.on(["message", "channel_post", "edited_channel_post"], async (ctx) => {
   try {
     const post = ctx.channelPost || ctx.editedChannelPost || ctx.message;
@@ -102,16 +119,13 @@ bot.on(["message", "channel_post", "edited_channel_post"], async (ctx) => {
 
     if (!carData) return;
 
-    // AGAR AUKSION BO'LSA - Faqat auctions kolleksiyasiga yozadi
     if (carData.isAuction) {
       await db
         .collection("auctions")
         .doc(`post_${post.message_id}`)
         .set(carData, { merge: true });
       console.log(`🔥 Auksion saqlandi: post_${post.message_id}`);
-    }
-    // ODDIY MASHINA BO'LSA - Faqat cars kolleksiyasiga yozadi
-    else {
+    } else {
       await db
         .collection("cars")
         .doc(`post_${post.message_id}`)
@@ -122,3 +136,12 @@ bot.on(["message", "channel_post", "edited_channel_post"], async (ctx) => {
     console.error("❌ Firestore-ga yozishda xato:", error);
   }
 });
+
+// BOTNI ISHGA TUSHIRISH — aynan shu qator yo'q bo'lsa,
+// yuqoridagi bot.on() hech qachon chaqirilmaydi, chunki bot Telegram bilan bog'lanmagan bo'ladi
+bot.launch();
+console.log("🤖 Bot ishga tushdi, postlarni kutmoqda...");
+
+// Dastur to'xtaganda botni toza yopish
+process.once("SIGINT", () => bot.stop("SIGINT"));
+process.once("SIGTERM", () => bot.stop("SIGTERM"));
