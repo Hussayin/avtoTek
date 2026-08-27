@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../services/firebase";
+import { getTelegramUser } from "../services/telegram";
+import { checkUserApproval } from "../services/auctionService";
 import AuctionCard from "../components/AuctionCard";
 import AuctionDetailModal from "../components/AuctionDetailModal";
 
@@ -8,12 +10,24 @@ const AuctionPage = () => {
   const [auctions, setAuctions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedAuction, setSelectedAuction] = useState(null);
+  const [isApproved, setIsApproved] = useState(false);
 
-  const isApproved = true;
+  const user = getTelegramUser();
 
+  // FOYDALANUVCHI RUXSATINI TEKSHIRISH
+  useEffect(() => {
+    const fetchApprovalStatus = async () => {
+      if (user?.id) {
+        const approved = await checkUserApproval(user.id);
+        setIsApproved(approved);
+      }
+    };
+    fetchApprovalStatus();
+  }, [user]);
+
+  // FAOL AUKSIONLARNI OLISH
   useEffect(() => {
     try {
-      // FAQAT FAOL AUKSION POSTLARINI OLISH
       const q = query(
         collection(db, "auctions"),
         where("isAuction", "==", true)
@@ -27,7 +41,6 @@ const AuctionPage = () => {
               id: doc.id,
               ...doc.data(),
             }))
-            // Active holatdagilarni filtrlash (no-active bo'lganlar ko'rinmaydi)
             .filter((item) => item.status !== "no-active");
 
           setAuctions(list);

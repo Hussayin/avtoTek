@@ -54,7 +54,7 @@ export const checkUserApproval = async (telegramId) => {
   }
 };
 
-// 3. Stavka urish (Realtime Bid) - Vaqt cheklovi va xavfsizlik bilan
+// 3. Stavka urish (Realtime Bid) - Vaqt, status va RUXSAT tekshiruvi bilan
 export const placeBid = async ({
   auctionId,
   user,
@@ -64,6 +64,19 @@ export const placeBid = async ({
   endTime,
 }) => {
   if (!auctionId) throw new Error("Auksion ID si ko'rsatilmadi!");
+
+  const userId = user?.id || user?.telegramId;
+  if (!userId) {
+    throw new Error("Foydalanuvchi ID si topilmadi!");
+  }
+
+  // 0. Xavfsizlik: Foydalanuvchida ruxsat borligini tekshirish
+  const isApproved = await checkUserApproval(userId);
+  if (!isApproved) {
+    throw new Error(
+      "Sizda auksionda qatnashish uchun ruxsat yo'q! Avval admin tasdiqlashi kerak."
+    );
+  }
 
   try {
     const auctionRef = doc(db, "auctions", auctionId);
@@ -81,7 +94,7 @@ export const placeBid = async ({
       const isExpired = new Date(finalEndTime).getTime() <= Date.now();
       if (isExpired) {
         throw new Error(
-          "Auksion vaqti tugagan! Ortik stavka qabul qilinmaydi."
+          "Auksion vaqti tugagan! Ortiq stavka qabul qilinmaydi."
         );
       }
     }
@@ -103,7 +116,7 @@ export const placeBid = async ({
     }
 
     const bidData = {
-      userId: user?.id || user?.telegramId || "123",
+      userId: String(userId),
       userName: `${user?.first_name || user?.name || "Foydalanuvchi"} ${
         user?.last_name || ""
       }`.trim(),

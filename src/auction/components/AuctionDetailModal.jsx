@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   LuX,
-  LuMapPin,
   LuCalendar,
   LuGauge,
   LuFuel,
@@ -15,15 +14,15 @@ import {
   LuPhone,
   LuSend,
   LuTrendingUp,
-  LuUserCheck,
   LuClock,
+  LuShieldAlert,
 } from "react-icons/lu";
 import { FaCircleCheck } from "react-icons/fa6";
 import { FaInstagram, FaYoutube } from "react-icons/fa";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../services/firebase";
 
-import { placeBid } from "../services/auctionService";
+import { placeBid, checkUserApproval } from "../services/auctionService";
 import { getTelegramUser } from "../services/telegram";
 import { toast } from "react-toastify";
 import CountdownTimer from "./CountdownTimer";
@@ -132,7 +131,7 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
 };
 
 /* 2. TO'LIQ EKRANLI AUCTION DETAIL MODAL */
-const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
+const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
   if (!auction) return null;
 
   const [loading, setLoading] = useState(false);
@@ -141,13 +140,40 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
   const [showGallery, setShowGallery] = useState(false);
   const [activeImgIndex, setActiveImgIndex] = useState(0);
 
+  // Foydalanuvchining ruxsat holatini lokal ravishda tekshirish
+  const [approvedState, setApprovedState] = useState(propApproved || false);
+  const [checkingApproval, setCheckingApproval] = useState(true);
+
+  const tgUser =
+    getTelegramUser() || window.Telegram?.WebApp?.initDataUnsafe?.user;
+  const inMiniApp = Boolean(tgUser?.id);
+
+  // Real-time yoki Firestore orqali ruxsatni qayta tekshirib olish
+  useEffect(() => {
+    let isMounted = true;
+    const verifyUser = async () => {
+      if (tgUser?.id) {
+        const approved = await checkUserApproval(tgUser.id);
+        if (isMounted) {
+          setApprovedState(approved);
+          setCheckingApproval(false);
+        }
+      } else {
+        if (isMounted) setCheckingApproval(false);
+      }
+    };
+    verifyUser();
+    return () => {
+      isMounted = false;
+    };
+  }, [tgUser?.id]);
+
   const currentPrice = Number(
     auction.currentPrice || auction.startingPrice || 0
   );
   const minValidBid = currentPrice + (Number(auction.bidStep) || 1);
   const [customBid, setCustomBid] = useState("");
 
-  // Auksion vaqti tugaganini aniqlash
   const isAuctionEnded = auction?.endTime
     ? new Date(auction.endTime).getTime() <= Date.now()
     : false;
@@ -159,10 +185,6 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
       document.body.style.overflow = originalOverflow;
     };
   }, []);
-
-  const tgUser =
-    getTelegramUser() || window.Telegram?.WebApp?.initDataUnsafe?.user;
-  const inMiniApp = Boolean(tgUser?.id);
 
   const images =
     auction.images && auction.images.length > 0
@@ -188,7 +210,7 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
     else if (info.offset.x > threshold) goPrev();
   };
 
-  // ADMINGA BOG'LANISH VA ARIZA SAQLASH
+  // ADMINGA BOG'LANISH VA ARIZA YUBORISH
   const handleRequestAccess = async () => {
     if (!tgUser?.id) {
       toast.error("Telegram Mini App orqali kiring!");
@@ -215,6 +237,7 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
 
       setRequestSent(true);
       toast.success("Arizangiz adminga yuborildi!");
+      // Telegram admonga to'g'ridan-to'g'ri o'tish
       openLink("https://t.me/avtotek_admin");
     } catch (err) {
       console.error("Ariza yuborishda xato:", err);
@@ -234,7 +257,7 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
 
     const bidValue = Number(customBid);
 
-    if (!isApproved) {
+    if (!approvedState) {
       toast.warning(
         "Auksionda qatnashish uchun akkountingiz tasdiqlanishi shart!"
       );
@@ -467,7 +490,11 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
             </div>
 
             {/* HOLATLAR BO'YICHA STAVKA QISMI */}
-            {isAuctionEnded ? (
+            {checkingApproval ? (
+              <div className="p-4 text-center text-xs text-slate-400 font-semibold">
+                Ruxsat holati tekshirilmoqda...
+              </div>
+            ) : isAuctionEnded ? (
               <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-center space-y-2">
                 <div className="flex items-center justify-center gap-2 text-red-600 font-bold text-sm">
                   <LuLock size={18} /> Auksion vaqti yakunlandi!
@@ -490,53 +517,66 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
                   <LuSend /> Telegram Mini App da ochish
                 </button>
               </div>
-            ) : !isApproved ? (
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
-                <div className="flex items-center gap-2 text-slate-800 font-bold text-xs">
-                  <LuLock className="text-rose-500" size={16} /> Auksionda
-                  qatnashish cheklangan
+            ) : !approvedState ? (
+              /* --- QOIDALAR VA ADMINGA BOG'LANISH QISMI --- */
+              <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-xl space-y-4 border border-slate-800">
+                <div className="flex items-center gap-2 text-amber-400 font-black text-sm uppercase tracking-wide">
+                  <LuShieldAlert size={20} /> Auksion Qoidalari & Ruxsat
                 </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Narx taklif qilish uchun avval ma'muriyat bilan bog'lanib,
-                  auksion shartlaridan o'tishingiz kerak.
-                </p>
 
-                <div className="bg-white p-2.5 rounded-xl border border-slate-200 text-xs flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">
-                    Telegram ID:
+                <div className="text-xs text-slate-300 space-y-2 leading-relaxed bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/50">
+                  <p>
+                    📌 <strong>1-qoida:</strong> Stavka berilgach, uni bekor
+                    qilish imkoni yo'q.
+                  </p>
+                  <p>
+                    📌 <strong>2-qoida:</strong> G'olib bo'lganingizdan so'ng 24
+                    soat ichida bog'lanmasangiz, akkount bloklanadi.
+                  </p>
+                  <p>
+                    📌 <strong>3-qoida:</strong> Narx berish uchun Telegram ID
+                    orqali ma'muriyat tasdiqidan o'tish shart.
+                  </p>
+                </div>
+
+                <div className="bg-slate-800 p-3 rounded-xl flex justify-between items-center text-xs">
+                  <span className="text-slate-400">
+                    Sizning Chat ID (Telegram ID):
                   </span>
-                  <strong className="text-slate-900 font-mono">
-                    {tgUser?.id}
+                  <strong className="text-amber-400 font-mono text-sm">
+                    {tgUser?.id || "Noma'lum"}
                   </strong>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
                   <button
                     onClick={handleRequestAccess}
                     disabled={requestSending}
-                    className="flex items-center justify-center gap-1.5 py-3 bg-sky-500 text-white text-xs font-bold rounded-xl active:scale-95 transition-transform"
+                    className="flex items-center justify-center gap-2 py-3 bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold rounded-2xl active:scale-95 transition-all shadow-lg shadow-blue-600/30"
                   >
                     {requestSending ? (
                       "Yuborilmoqda..."
                     ) : requestSent ? (
                       <>
-                        <LuClock /> Ko'rib chiqilmoqda
+                        <LuClock size={16} /> Ko'rib chiqilmoqda
                       </>
                     ) : (
                       <>
-                        <LuSend /> Biz bilan bog'lanish
+                        <LuSend size={16} /> Adminga yuborish
                       </>
                     )}
                   </button>
+
                   <a
                     href="tel:+998901234567"
-                    className="flex items-center justify-center gap-1.5 py-3 bg-emerald-600 text-white text-xs font-bold rounded-xl active:scale-95 transition-transform"
+                    className="flex items-center justify-center gap-2 py-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold rounded-2xl active:scale-95 transition-all shadow-lg shadow-emerald-600/30"
                   >
-                    <LuPhone /> Qo'ng'iroq qilish
+                    <LuPhone size={16} /> Qo'ng'iroq
                   </a>
                 </div>
               </div>
             ) : (
+              /* --- STAVKA BERISH QISMI --- */
               <form
                 onSubmit={handleBidSubmit}
                 className="space-y-2 pt-3 border-t border-slate-200"

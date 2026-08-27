@@ -7,14 +7,15 @@ import {
   FaShieldAlt,
   FaClock,
   FaCheckCircle,
+  FaTrash,
 } from "react-icons/fa";
 import {
   collection,
   onSnapshot,
   query,
-  orderBy,
   doc,
   updateDoc,
+  deleteDoc,
 } from "firebase/firestore";
 import { db } from "../services/firebase";
 
@@ -38,7 +39,7 @@ const AdminApproval = () => {
     return () => unsubscribe();
   }, []);
 
-  // ARIZANI TASDIQLASH (LISTDAN)
+  // ARIZANI TASDIQLASH (RO'YXATDAN)
   const handleApproveFromList = async (req) => {
     try {
       await approveUserForAuction(String(req.telegramId), {
@@ -46,7 +47,6 @@ const AdminApproval = () => {
         username: req.username || "",
       });
 
-      // Firestore'da ariza holatini updating
       const requestRef = doc(db, "auction_requests", req.id);
       await updateDoc(requestRef, { status: "approved" });
 
@@ -57,11 +57,22 @@ const AdminApproval = () => {
     }
   };
 
+  // ARIZANI O'CHIRISH
+  const handleDeleteRequest = async (id) => {
+    try {
+      await deleteDoc(doc(db, "auction_requests", id));
+      toast.info("Ariza o'chirildi.");
+    } catch (error) {
+      console.error("O'chirishda xato:", error);
+      toast.error("Arizani o'chirishda xatolik!");
+    }
+  };
+
   // QO'LDA TELEGRAM ID ORQALI TASDIQLASH
   const handleApprove = async (e) => {
     e.preventDefault();
     if (!telegramId.trim()) {
-      toast.error("Telegram ID kiriting!", { theme: "light" });
+      toast.error("Telegram ID kiriting!");
       return;
     }
 
@@ -70,14 +81,12 @@ const AdminApproval = () => {
       await approveUserForAuction(telegramId.trim(), {
         first_name: userName.trim() || "Foydalanuvchi",
       });
-      toast.success(`✅ User (${telegramId}) auksionga tasdiqlandi!`, {
-        theme: "light",
-      });
+      toast.success(`✅ User (${telegramId}) auksionga tasdiqlandi!`);
       setTelegramId("");
       setUserName("");
     } catch (error) {
       console.error("Xatolik:", error);
-      toast.error("Tasdiqlashda xatolik yuz berdi!", { theme: "light" });
+      toast.error("Tasdiqlashda xatolik yuz berdi!");
     } finally {
       setLoading(false);
     }
@@ -85,7 +94,7 @@ const AdminApproval = () => {
 
   return (
     <div className="max-w-md mx-auto m-4 space-y-4">
-      {/* 1. QO'LDA ID KIRITISH QISMI */}
+      {/* QO'LDA ID KIRITISH QISMI */}
       <div className="p-5 bg-white rounded-2xl border border-slate-100 shadow-sm text-slate-800">
         <div className="flex items-center gap-2 mb-4 border-b border-slate-100 pb-3">
           <FaShieldAlt className="text-blue-600 text-xl" />
@@ -136,7 +145,7 @@ const AdminApproval = () => {
         </form>
       </div>
 
-      {/* 2. ARIZA TOPSHIRGAN FOYDALANUVCHILAR RO'YXATI */}
+      {/* ARIZA TOPSHIRGAN FOYDALANUVCHILAR RO'YXATI */}
       <div className="p-5 bg-white rounded-2xl border border-slate-100 shadow-sm text-slate-800">
         <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
@@ -189,19 +198,27 @@ const AdminApproval = () => {
                   </div>
                 </div>
 
-                <div>
+                <div className="flex items-center gap-1.5">
                   {req.status === "approved" ? (
-                    <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200">
-                      <FaCheckCircle /> Tasdiqlangan
+                    <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">
+                      <FaCheckCircle /> Tasdiqlandi
                     </span>
                   ) : (
                     <button
                       onClick={() => handleApproveFromList(req)}
-                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold rounded-lg transition-transform shadow-sm flex items-center gap-1"
+                      className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold rounded-lg transition-transform shadow-sm flex items-center gap-1"
                     >
                       <FaUserCheck /> Tasdiqlash
                     </button>
                   )}
+
+                  <button
+                    onClick={() => handleDeleteRequest(req.id)}
+                    className="p-2 text-slate-400 hover:text-red-500 transition-colors"
+                    title="Arizani o'chirish"
+                  >
+                    <FaTrash size={12} />
+                  </button>
                 </div>
               </div>
             ))}
