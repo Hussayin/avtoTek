@@ -10,6 +10,25 @@ const FilterModal = ({ isOpen, onClose, cars = [] }) => {
   const [maxYear, setMaxYear] = useState("");
   const [minKm, setMinKm] = useState("");
   const [maxKm, setMaxKm] = useState("");
+  const [location, setLocation] = useState("");
+
+  // Hub'dagi ro'yxat bilan bir xil bo'lishi shart — aks holda solishtirish ishlamaydi
+  const LOCATIONS = [
+    "Toshkent shahri",
+    "Toshkent viloyati",
+    "Andijon",
+    "Farg'ona",
+    "Namangan",
+    "Samarqand",
+    "Buxoro",
+    "Navoiy",
+    "Qashqadaryo",
+    "Surxondaryo",
+    "Jizzax",
+    "Sirdaryo",
+    "Xorazm",
+    "Qoraqalpog'iston",
+  ];
 
   useEffect(() => {
     if (isOpen) {
@@ -67,6 +86,9 @@ const FilterModal = ({ isOpen, onClose, cars = [] }) => {
     if (minKm && carKm < Number(minKm)) return false;
     if (maxKm && carKm > Number(maxKm)) return false;
 
+    // 5. Shahar/Viloyat bo'yicha filtrlash
+    if (location && car.location !== location) return false;
+
     return true;
   });
 
@@ -78,6 +100,7 @@ const FilterModal = ({ isOpen, onClose, cars = [] }) => {
     setMaxYear("");
     setMinKm("");
     setMaxKm("");
+    setLocation("");
   };
 
   return (
@@ -181,6 +204,25 @@ const FilterModal = ({ isOpen, onClose, cars = [] }) => {
                 className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
               />
             </div>
+          </div>
+
+          {/* Shahar / Viloyat */}
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              Shahar / Viloyat
+            </label>
+            <select
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
+            >
+              <option value="">Barcha shaharlar</option>
+              {LOCATIONS.map((loc) => (
+                <option key={loc} value={loc}>
+                  {loc}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="flex justify-end pt-1">
