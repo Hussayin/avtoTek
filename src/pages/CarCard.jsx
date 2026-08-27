@@ -35,7 +35,21 @@ const CarCard = ({ car }) => {
   // RASM
   // =========================================================
 
-  const imageUrl = car?.image || "";
+  // bot.js "images" nomli MASSIV sifatida saqlaydi (bir nechta rasm URL'i),
+  // shuning uchun birinchisini olamiz — mavjud bo'lmagan "car.image" (birlik) emas.
+  // Eski/boshqa manbadan "image" (birlik) kelib qolsa ham ishlashi uchun fallback qoldirildi.
+  const imageUrl =
+    (Array.isArray(car?.images) && car.images.length > 0
+      ? car.images[0]
+      : null) ||
+    car?.image ||
+    "";
+
+  // Probeg (km) — himoyalangan parsing: bazada eski/matnli qiymat
+  // ("150000 km" kabi) qolib ketgan bo'lsa ham, faqat raqamlarni ajratib olamiz,
+  // shunda NaN/"не число" chiqmaydi.
+  const mileageNumber =
+    Number(String(car?.mileage ?? 0).replace(/[^0-9]/g, "")) || 0;
 
   // =========================================================
   // CARD
@@ -136,7 +150,7 @@ const CarCard = ({ car }) => {
 
               <span>•</span>
 
-              <span>{Number(car?.mileage || 0).toLocaleString()} km</span>
+              <span>{mileageNumber.toLocaleString()} km</span>
             </div>
           </div>
 

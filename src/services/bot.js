@@ -71,7 +71,9 @@ function parseCarPost(text, messageId) {
     if (trimmedLine.startsWith("Yili:"))
       data.year = trimmedLine.replace("Yili:", "").trim();
     if (trimmedLine.startsWith("Probeg:"))
-      data.mileage = trimmedLine.replace("Probeg:", "").trim();
+      // Faqat raqamni olamiz ("km" so'zi va bo'shliqlarni tashlab yuboramiz),
+      // Narxi kabi — aks holda CarCard'da Number() NaN qaytaradi
+      data.mileage = Number(trimmedLine.replace(/[^0-9]/g, "")) || 0;
     if (trimmedLine.startsWith("Korobka:"))
       data.gearbox = trimmedLine.replace("Korobka:", "").trim();
     if (trimmedLine.startsWith("Rangi:"))
