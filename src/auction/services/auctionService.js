@@ -54,23 +54,53 @@ export const checkUserApproval = async (telegramId) => {
   }
 };
 
-// 3. Stavka urish (Realtime Bid) - Ixtiyoriy (amount) va Qadamba-qadam (bidStep) turlariga moslashuvchan
+// 3. Stavka urish (Realtime Bid) - Vaqt cheklovi va xavfsizlik bilan
 export const placeBid = async ({
   auctionId,
   user,
   amount,
   currentPrice,
   bidStep,
+  endTime,
 }) => {
   if (!auctionId) throw new Error("Auksion ID si ko'rsatilmadi!");
 
   try {
     const auctionRef = doc(db, "auctions", auctionId);
+    const auctionSnap = await getDoc(auctionRef);
 
-    // Agar tayyor amount berilgan bo'lsa o'shani, aks holda (currentPrice + bidStep) ni oladi
+    if (!auctionSnap.exists()) {
+      throw new Error("Auksion topilmadi!");
+    }
+
+    const auctionData = auctionSnap.data();
+    const finalEndTime = endTime || auctionData.endTime;
+
+    // 1. Vaqt tugaganligini tekshirish
+    if (finalEndTime) {
+      const isExpired = new Date(finalEndTime).getTime() <= Date.now();
+      if (isExpired) {
+        throw new Error(
+          "Auksion vaqti tugagan! Ortik stavka qabul qilinmaydi."
+        );
+      }
+    }
+
+    // 2. Auksion holati active emasligini tekshirish
+    if (auctionData.status && auctionData.status !== "active") {
+      throw new Error("Ushbu auksion hozirda faol emas!");
+    }
+
     const finalBidAmount = amount
       ? Number(amount)
-      : Number(currentPrice || 0) + Number(bidStep || 0);
+      : Number(currentPrice || auctionData.currentPrice || 0) +
+        Number(bidStep || auctionData.bidStep || 0);
+
+    // 3. Yangi stavka amaldagidan katta ekanini tekshirish
+    const activePrice = Number(auctionData.currentPrice || currentPrice || 0);
+    if (finalBidAmount <= activePrice) {
+      throw new Error("Stavka summasi joriy narxdan yuqori bo'lishi kerak!");
+    }
 
     const bidData = {
       userId: user?.id || user?.telegramId || "123",

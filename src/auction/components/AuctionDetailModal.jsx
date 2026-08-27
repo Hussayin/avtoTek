@@ -1,41 +1,165 @@
-import React, { useState } from "react";
-import { IoClose } from "react-icons/io5";
+import React, { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  FaInstagram,
-  FaYoutube,
-  FaMapMarkerAlt,
-  FaTachometerAlt,
-  FaCalendarAlt,
-  FaCog,
-  FaGasPump,
-  FaExpand,
-  FaChevronLeft,
-  FaChevronRight,
-  FaLock,
-  FaPhoneAlt,
-  FaPaperPlane,
-  FaCheckCircle,
-} from "react-icons/fa";
+  LuX,
+  LuMapPin,
+  LuCalendar,
+  LuGauge,
+  LuFuel,
+  LuPalette,
+  LuSettings2,
+  LuChevronLeft,
+  LuChevronRight,
+  LuExpand,
+  LuLock,
+  LuPhone,
+  LuSend,
+  LuTrendingUp,
+  LuUserCheck,
+  LuClock,
+} from "react-icons/lu";
+import { FaCircleCheck } from "react-icons/fa6";
+import { FaInstagram, FaYoutube } from "react-icons/fa";
+import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "../services/firebase";
 
 import { placeBid } from "../services/auctionService";
 import { getTelegramUser } from "../services/telegram";
 import { toast } from "react-toastify";
 import CountdownTimer from "./CountdownTimer";
 
+/* 1. KATTALASHTIRILGAN RASM REJIMI (FULLSCREEN GALLERY) */
+const FullscreenGallery = ({ images, startIndex, onClose }) => {
+  const [index, setIndex] = useState(startIndex);
+
+  const goNext = () => setIndex((prev) => (prev + 1) % images.length);
+  const goPrev = () =>
+    setIndex((prev) => (prev - 1 + images.length) % images.length);
+
+  const handleDragEnd = (event, info) => {
+    const threshold = 40;
+    if (info.offset.x < -threshold) goNext();
+    else if (info.offset.x > threshold) goPrev();
+  };
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-[100] bg-black flex flex-col justify-between"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+    >
+      <div
+        className="w-full p-4 flex justify-between items-center z-20 bg-gradient-to-b from-black/80 to-transparent"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {images.length > 1 ? (
+          <div className="px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-bold shadow-md">
+            {index + 1} / {images.length}
+          </div>
+        ) : (
+          <div />
+        )}
+
+        <button
+          onClick={onClose}
+          className="w-11 h-11 rounded-full bg-slate-900/90 border border-white/30 flex items-center justify-center text-white active:scale-95 transition-transform shadow-2xl"
+        >
+          <LuX size={24} />
+        </button>
+      </div>
+
+      <motion.div
+        key={`fs-auction-img-${index}`}
+        className="w-full flex-1 flex items-center justify-center p-2 relative"
+        drag="x"
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={0.2}
+        onDragEnd={handleDragEnd}
+        onClick={(e) => e.stopPropagation()}
+        initial={{ opacity: 0.5, scale: 0.95 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2 }}
+      >
+        <img
+          src={images[index]}
+          alt=""
+          className="max-w-full max-h-[80vh] object-contain pointer-events-none select-none rounded-md"
+          draggable={false}
+        />
+      </motion.div>
+
+      {images.length > 1 && (
+        <>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              goPrev();
+            }}
+            className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/80 border border-white/20 flex items-center justify-center text-white active:scale-90 transition-transform shadow-xl z-20"
+          >
+            <LuChevronLeft size={24} />
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              goNext();
+            }}
+            className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/80 border border-white/20 flex items-center justify-center text-white active:scale-90 transition-transform shadow-xl z-20"
+          >
+            <LuChevronRight size={24} />
+          </button>
+        </>
+      )}
+
+      <div
+        className="w-full pb-6 pt-2 flex justify-center gap-2 z-20"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {images.length > 1 &&
+          images.map((_, i) => (
+            <div
+              key={`fs-dot-${i}`}
+              className={`h-2 rounded-full transition-all ${
+                i === index ? "w-6 bg-white" : "w-2 bg-white/40"
+              }`}
+            />
+          ))}
+      </div>
+    </motion.div>
+  );
+};
+
+/* 2. TO'LIQ EKRANLI AUCTION DETAIL MODAL */
 const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
   if (!auction) return null;
 
   const [loading, setLoading] = useState(false);
-  const [isFullScreen, setIsFullScreen] = useState(false);
+  const [requestSending, setRequestSending] = useState(false);
+  const [requestSent, setRequestSent] = useState(false);
+  const [showGallery, setShowGallery] = useState(false);
   const [activeImgIndex, setActiveImgIndex] = useState(0);
 
   const currentPrice = Number(
     auction.currentPrice || auction.startingPrice || 0
   );
-  const minValidBid = currentPrice + 1;
+  const minValidBid = currentPrice + (Number(auction.bidStep) || 1);
   const [customBid, setCustomBid] = useState("");
 
-  // Telegram foydalanuvchisini olish va Mini App'daligini aniqlash
+  // Auksion vaqti tugaganini aniqlash
+  const isAuctionEnded = auction?.endTime
+    ? new Date(auction.endTime).getTime() <= Date.now()
+    : false;
+
+  useEffect(() => {
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, []);
+
   const tgUser =
     getTelegramUser() || window.Telegram?.WebApp?.initDataUnsafe?.user;
   const inMiniApp = Boolean(tgUser?.id);
@@ -54,16 +178,60 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
     }
   };
 
-  const handleNextImage = () => {
-    setActiveImgIndex((prev) => (prev + 1) % images.length);
-  };
-
-  const handlePrevImage = () => {
+  const goNext = () => setActiveImgIndex((prev) => (prev + 1) % images.length);
+  const goPrev = () =>
     setActiveImgIndex((prev) => (prev - 1 + images.length) % images.length);
+
+  const handleDragEnd = (event, info) => {
+    const threshold = 40;
+    if (info.offset.x < -threshold) goNext();
+    else if (info.offset.x > threshold) goPrev();
   };
 
+  // ADMINGA BOG'LANISH VA ARIZA SAQLASH
+  const handleRequestAccess = async () => {
+    if (!tgUser?.id) {
+      toast.error("Telegram Mini App orqali kiring!");
+      return;
+    }
+
+    setRequestSending(true);
+    try {
+      const requestRef = doc(db, "auction_requests", String(tgUser.id));
+      await setDoc(
+        requestRef,
+        {
+          telegramId: String(tgUser.id),
+          name:
+            `${tgUser.first_name || ""} ${tgUser.last_name || ""}`.trim() ||
+            "Foydalanuvchi",
+          username: tgUser.username || "",
+          photo_url: tgUser.photo_url || "",
+          requestedAt: serverTimestamp(),
+          status: "pending",
+        },
+        { merge: true }
+      );
+
+      setRequestSent(true);
+      toast.success("Arizangiz adminga yuborildi!");
+      openLink("https://t.me/avtotek_admin");
+    } catch (err) {
+      console.error("Ariza yuborishda xato:", err);
+      toast.error("Ariza yuborishda xatolik yuz berdi!");
+    } finally {
+      setRequestSending(false);
+    }
+  };
+
+  // STAVKA YUBORISH
   const handleBidSubmit = async (e) => {
     e.preventDefault();
+    if (isAuctionEnded) {
+      toast.error("Auksion vaqti tugagan!");
+      return;
+    }
+
     const bidValue = Number(customBid);
 
     if (!isApproved) {
@@ -86,12 +254,13 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
         auctionId: auction.id,
         user: tgUser,
         amount: bidValue,
+        endTime: auction.endTime,
       });
       toast.success(`Stavka qabul qilindi: $${bidValue}`);
       setCustomBid("");
     } catch (err) {
       console.error("Stavka yuborishda xato:", err);
-      toast.error("Xatolik yuz berdi!");
+      toast.error(err?.message || "Xatolik yuz berdi!");
     } finally {
       setLoading(false);
     }
@@ -101,159 +270,235 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
   const isValidBid = customBid !== "" && bidNumber > currentPrice;
 
   return (
-    <>
-      <div className="fixed inset-0 z-50 bg-white flex flex-col justify-between overflow-y-auto">
-        <div className="relative w-full pb-20">
-          {/* Yopish tugmasi */}
-          <button
-            onClick={onClose}
-            className="fixed top-4 left-4 z-30 w-10 h-10 rounded-full bg-white/80 backdrop-blur-md flex items-center justify-center text-slate-800 shadow-md"
-          >
-            <IoClose size={22} />
-          </button>
+    <AnimatePresence>
+      <motion.div
+        className="fixed inset-0 z-50 bg-[#f8fafc] w-full h-full overflow-y-auto"
+        initial={{ opacity: 0, y: "100%" }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: "100%" }}
+        transition={{ type: "spring", damping: 25, stiffness: 200 }}
+      >
+        <div className="w-full min-h-full flex flex-col relative mb-[100px] pb-10">
+          {/* SLIDER VA RASMLAR */}
+          <div className="relative w-full h-[36vh] bg-slate-900 shrink-0 overflow-hidden">
+            <motion.div
+              key={`auction-img-${activeImgIndex}`}
+              className="w-full h-full cursor-pointer"
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.05}
+              onDragEnd={handleDragEnd}
+              onClick={() => setShowGallery(true)}
+              initial={{ opacity: 0.8 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.15 }}
+            >
+              <img
+                src={images[activeImgIndex]}
+                alt={auction.title || auction.name}
+                className="w-full h-full object-cover pointer-events-none select-none"
+                draggable={false}
+              />
+            </motion.div>
 
-          {/* RASM SLIDER */}
-          <div className="w-full h-80 relative bg-black group flex items-center justify-center">
-            <img
-              src={images[activeImgIndex]}
-              alt=""
-              className="w-full h-full object-cover cursor-pointer"
-              onClick={() => setIsFullScreen(true)}
-            />
-
-            {images.length > 1 && (
-              <>
-                <button
-                  onClick={handlePrevImage}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center backdrop-blur-sm"
-                >
-                  <FaChevronLeft size={14} />
-                </button>
-                <button
-                  onClick={handleNextImage}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 text-white flex items-center justify-center backdrop-blur-sm"
-                >
-                  <FaChevronRight size={14} />
-                </button>
-
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
-                  {images.map((_, idx) => (
-                    <div
-                      key={idx}
-                      className={`h-2 rounded-full transition-all ${
-                        idx === activeImgIndex
-                          ? "w-5 bg-white"
-                          : "w-2 bg-white/50"
-                      }`}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
+            <div className="absolute top-0 left-0 right-0 h-20 bg-gradient-to-b from-black/60 to-transparent pointer-events-none z-10" />
 
             <button
-              onClick={() => setIsFullScreen(true)}
-              className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center backdrop-blur-sm"
+              type="button"
+              onClick={onClose}
+              className="absolute top-4 left-4 w-11 h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xl active:scale-90 transition-transform z-20"
             >
-              <FaExpand size={14} />
+              <LuX size={22} />
             </button>
+
+            <button
+              type="button"
+              onClick={() => setShowGallery(true)}
+              className="absolute top-4 right-4 w-11 h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xl active:scale-90 transition-transform z-20"
+            >
+              <LuExpand size={19} />
+            </button>
+
+            {images.length > 1 && (
+              <div className="absolute bottom-4 right-4 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[11px] font-semibold border border-white/10 z-10">
+                {activeImgIndex + 1} / {images.length}
+              </div>
+            )}
           </div>
 
-          <div className="p-4 space-y-4">
-            <div>
-              <div className="flex justify-between items-start">
-                <h2 className="text-2xl font-black text-slate-900">
-                  {auction.title || auction.name}
-                </h2>
-                <span className="text-xs font-bold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg">
-                  ID: {auction.listingId || "-"}
-                </span>
-              </div>
-              <div className="text-2xl font-black text-blue-600 mt-1">
-                ${currentPrice.toLocaleString()}
-              </div>
+          {/* CONTENT SECTION */}
+          <div className="px-4 pt-5 bg-[#f8fafc] rounded-t-3xl relative z-10 -mt-4 flex-1">
+            <h2 className="text-2xl font-extrabold text-slate-900 leading-tight mb-1">
+              {auction.title || auction.name || "Auksion Avtomobili"}
+            </h2>
+
+            <div className="text-blue-600 font-black text-3xl mb-3">
+              ${currentPrice.toLocaleString()}
             </div>
 
-            {/* Taymer */}
-            <div className="bg-indigo-50 p-3 rounded-2xl border border-indigo-100 flex justify-between items-center text-sm">
+            {/* OXIRGI STAVKA EGISI KO'RINIShI */}
+            {auction.lastBidder && (
+              <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl flex items-center justify-between mb-4 text-xs">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center">
+                    {auction.lastBidder.userName?.charAt(0) || "U"}
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block text-[10px]">
+                      Oxirgi stavka egasi
+                    </span>
+                    <strong className="text-slate-800 font-semibold">
+                      {auction.lastBidder.userName}
+                    </strong>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="text-emerald-700 font-extrabold text-sm block">
+                    ${auction.lastBidder.amount?.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* TAYMER */}
+            <div className="bg-indigo-50 p-3.5 rounded-2xl border border-indigo-100 flex justify-between items-center text-sm mb-4 shadow-sm">
               <span className="text-indigo-900 font-semibold">
                 Tugash vaqti:
               </span>
               <CountdownTimer endTime={auction.endTime} />
             </div>
 
-            {/* Ijtimoiy Tarmoqlar */}
+            {/* INSTAGRAM & YOUTUBE */}
             {(auction.instagram || auction.youtube) && (
-              <div className="flex gap-2">
+              <div className="flex gap-2 mb-5">
                 {auction.instagram && (
                   <button
                     onClick={() => openLink(auction.instagram)}
-                    className="flex-1 py-2.5 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                    className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 text-white text-xs font-semibold active:scale-95 transition-transform shadow-md"
                   >
-                    <FaInstagram size={16} /> Instagram
+                    <FaInstagram size={18} /> Instagram
                   </button>
                 )}
                 {auction.youtube && (
                   <button
                     onClick={() => openLink(auction.youtube)}
-                    className="flex-1 py-2.5 bg-red-600 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                    className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-red-600 text-white text-xs font-semibold active:scale-95 transition-transform shadow-md"
                   >
-                    <FaYoutube size={16} /> YouTube
+                    <FaYoutube size={18} /> YouTube
                   </button>
                 )}
               </div>
             )}
 
-            {/* Xususiyatlar */}
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="bg-slate-50 p-3 rounded-xl border flex items-center gap-2">
-                <FaCalendarAlt className="text-blue-500" /> Yili:{" "}
-                <strong>{auction.year || "-"}</strong>
+            {/* XUSUSIYATLAR GRIDI */}
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">
+              Xususiyatlari
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 mb-5">
+              <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2 text-xs">
+                <LuCalendar className="text-blue-500 shrink-0" size={16} />
+                <div className="truncate">
+                  <span className="text-slate-400 block text-[10px]">Yili</span>
+                  <strong className="text-slate-800">
+                    {auction.year || "-"}
+                  </strong>
+                </div>
               </div>
-              <div className="bg-slate-50 p-3 rounded-xl border flex items-center gap-2">
-                <FaTachometerAlt className="text-blue-500" /> Probeg:{" "}
-                <strong>{auction.mileage || 0} km</strong>
+
+              <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2 text-xs">
+                <LuGauge className="text-blue-500 shrink-0" size={16} />
+                <div className="truncate">
+                  <span className="text-slate-400 block text-[10px]">
+                    Probeg
+                  </span>
+                  <strong className="text-slate-800">
+                    {auction.mileage ? `${auction.mileage} km` : "-"}
+                  </strong>
+                </div>
               </div>
-              <div className="bg-slate-50 p-3 rounded-xl border flex items-center gap-2">
-                <FaCog className="text-blue-500" /> Korobka:{" "}
-                <strong>{auction.gearbox || "-"}</strong>
+
+              <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2 text-xs">
+                <LuSettings2 className="text-blue-500 shrink-0" size={16} />
+                <div className="truncate">
+                  <span className="text-slate-400 block text-[10px]">
+                    Korobka
+                  </span>
+                  <strong className="text-slate-800">
+                    {auction.gearbox || "-"}
+                  </strong>
+                </div>
               </div>
-              <div className="bg-slate-50 p-3 rounded-xl border flex items-center gap-2">
-                <FaGasPump className="text-blue-500" /> Yoqilg'i:{" "}
-                <strong>{auction.fuel || "-"}</strong>
+
+              <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2 text-xs">
+                <LuFuel className="text-blue-500 shrink-0" size={16} />
+                <div className="truncate">
+                  <span className="text-slate-400 block text-[10px]">
+                    Yoqilg'i
+                  </span>
+                  <strong className="text-slate-800">
+                    {auction.fuel || "-"}
+                  </strong>
+                </div>
               </div>
-              <div className="bg-slate-50 p-3 rounded-xl border flex items-center gap-2 col-span-2">
-                <FaMapMarkerAlt className="text-blue-500" /> Joylashuv:{" "}
-                <strong>{auction.location || "-"}</strong>
+
+              <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2 text-xs">
+                <LuPalette className="text-blue-500 shrink-0" size={16} />
+                <div className="truncate">
+                  <span className="text-slate-400 block text-[10px]">
+                    Rangi
+                  </span>
+                  <strong className="text-slate-800">
+                    {auction.color || "-"}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-2 text-xs">
+                <LuTrendingUp className="text-blue-500 shrink-0" size={16} />
+                <div className="truncate">
+                  <span className="text-slate-400 block text-[10px]">
+                    Stavka qadami
+                  </span>
+                  <strong className="text-slate-800">
+                    {auction.bidStep ? `$${auction.bidStep}` : "-"}
+                  </strong>
+                </div>
               </div>
             </div>
 
             {/* HOLATLAR BO'YICHA STAVKA QISMI */}
-            {!inMiniApp ? (
-              /* 1-HOLAT: SAYTDAN KIRILGANDA TELEGRAMGA HAYDAYDI */
+            {isAuctionEnded ? (
+              <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-center space-y-2">
+                <div className="flex items-center justify-center gap-2 text-red-600 font-bold text-sm">
+                  <LuLock size={18} /> Auksion vaqti yakunlandi!
+                </div>
+                <p className="text-xs text-red-500 font-medium">
+                  Ushbu avtomobil uchun stavkalar qabul qilish to'xtatildi.
+                </p>
+              </div>
+            ) : !inMiniApp ? (
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center space-y-3">
-                <FaLock className="mx-auto text-amber-500" size={28} />
+                <LuLock className="mx-auto text-amber-500" size={28} />
                 <p className="text-xs text-amber-900 font-semibold">
                   Auksionda qatnashish va narx taklif qilish uchun ilovani
                   Telegram Mini App orqali oching!
                 </p>
                 <button
-                  onClick={() => openLink("https://t.me/avtotek_bot/app")} // Bot App havolasi
+                  onClick={() => openLink("https://t.me/avtotek_bot/app")}
                   className="w-full py-3 bg-blue-600 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-transform"
                 >
-                  <FaPaperPlane /> Telegram Mini App da ochish
+                  <LuSend /> Telegram Mini App da ochish
                 </button>
               </div>
             ) : !isApproved ? (
-              /* 2-HOLAT: MINI APP DA, LEKIN RUXSATI YO'Q (BOG'LANISH REJIM) */
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
                 <div className="flex items-center gap-2 text-slate-800 font-bold text-xs">
-                  <FaLock className="text-rose-500" size={16} /> Auksionda
+                  <LuLock className="text-rose-500" size={16} /> Auksionda
                   qatnashish cheklangan
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Narx taklif qilish va qatnashish uchun ma'muriyatdan ruxsat
-                  olishingiz kerak.
+                  Narx taklif qilish uchun avval ma'muriyat bilan bog'lanib,
+                  auksion shartlaridan o'tishingiz kerak.
                 </p>
 
                 <div className="bg-white p-2.5 rounded-xl border border-slate-200 text-xs flex justify-between items-center">
@@ -267,27 +512,37 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
 
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <button
-                    onClick={() => openLink("https://t.me/avtotek_admin")} // Telegram Admin
-                    className="flex items-center justify-center gap-1.5 py-2.5 bg-sky-500 text-white text-xs font-bold rounded-xl"
+                    onClick={handleRequestAccess}
+                    disabled={requestSending}
+                    className="flex items-center justify-center gap-1.5 py-3 bg-sky-500 text-white text-xs font-bold rounded-xl active:scale-95 transition-transform"
                   >
-                    <FaPaperPlane /> Telegram Admin
+                    {requestSending ? (
+                      "Yuborilmoqda..."
+                    ) : requestSent ? (
+                      <>
+                        <LuClock /> Ko'rib chiqilmoqda
+                      </>
+                    ) : (
+                      <>
+                        <LuSend /> Biz bilan bog'lanish
+                      </>
+                    )}
                   </button>
                   <a
-                    href="tel:+998901234567" // Telefon raqami
-                    className="flex items-center justify-center gap-1.5 py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-xl"
+                    href="tel:+998901234567"
+                    className="flex items-center justify-center gap-1.5 py-3 bg-emerald-600 text-white text-xs font-bold rounded-xl active:scale-95 transition-transform"
                   >
-                    <FaPhoneAlt /> Qo'ng'iroq qilish
+                    <LuPhone /> Qo'ng'iroq qilish
                   </a>
                 </div>
               </div>
             ) : (
-              /* 3-HOLAT: RUXSATI BOR (STAVKA KIRITISH) */
               <form
                 onSubmit={handleBidSubmit}
-                className="space-y-2 pt-3 border-t"
+                className="space-y-2 pt-3 border-t border-slate-200"
               >
                 <div className="flex items-center gap-1.5 text-xs text-emerald-600 font-bold mb-2">
-                  <FaCheckCircle size={14} /> Akkountingiz auksion uchun
+                  <FaCircleCheck size={16} /> Akkountingiz auksion uchun
                   tasdiqlangan
                 </div>
                 <label className="text-[11px] font-bold text-slate-500 uppercase">
@@ -296,7 +551,7 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
                 <div className="flex gap-2">
                   <input
                     type="number"
-                    placeholder={`masalan: ${currentPrice + 500}`}
+                    placeholder={`masalan: ${minValidBid}`}
                     value={customBid}
                     onChange={(e) => setCustomBid(e.target.value)}
                     className={`flex-1 p-3 rounded-xl border-2 font-bold text-base outline-none transition-all ${
@@ -323,28 +578,17 @@ const AuctionDetailModal = ({ auction, onClose, isApproved }) => {
             )}
           </div>
         </div>
-      </div>
+      </motion.div>
 
-      {/* FULL-SCREEN LIGHTBOX */}
-      {isFullScreen && (
-        <div
-          className="fixed inset-0 z-[100] bg-black flex items-center justify-center p-2"
-          onClick={() => setIsFullScreen(false)}
-        >
-          <button
-            onClick={() => setIsFullScreen(false)}
-            className="absolute top-5 right-5 text-white p-3 rounded-full bg-white/20 backdrop-blur-md"
-          >
-            <IoClose size={28} />
-          </button>
-          <img
-            src={images[activeImgIndex]}
-            alt="Full view"
-            className="max-w-full max-h-screen object-contain"
-          />
-        </div>
+      {/* FULLSCREEN GALLERY MODAL */}
+      {showGallery && (
+        <FullscreenGallery
+          images={images}
+          startIndex={activeImgIndex}
+          onClose={() => setShowGallery(false)}
+        />
       )}
-    </>
+    </AnimatePresence>
   );
 };
 
