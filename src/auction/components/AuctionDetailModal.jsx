@@ -264,9 +264,9 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
       return;
     }
 
-    if (bidValue <= currentPrice) {
+    if (bidValue < minValidBid) {
       toast.error(
-        `Stavka joriy narxdan ($${currentPrice}) baland bo'lishi kerak!`
+        `Stavka kamida $${minValidBid.toLocaleString()} bo'lishi kerak!`
       );
       return;
     }
@@ -290,7 +290,7 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
   };
 
   const bidNumber = Number(customBid);
-  const isValidBid = customBid !== "" && bidNumber > currentPrice;
+  const isValidBid = customBid !== "" && bidNumber >= minValidBid;
 
   return (
     <AnimatePresence>
@@ -391,6 +391,134 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
               <CountdownTimer endTime={auction.endTime} />
             </div>
 
+            {/* HOLATLAR BO'YICHA STAVKA QISMI */}
+            {checkingApproval ? (
+              <div className="p-4 text-center  text-xs text-slate-400 font-semibold">
+                Ruxsat holati tekshirilmoqda...
+              </div>
+            ) : isAuctionEnded ? (
+              <div className="bg-red-50 border mb-[15px] border-red-200 rounded-2xl p-4 text-center space-y-2">
+                <div className="flex items-center justify-center gap-2 text-red-600 font-bold text-sm">
+                  <LuLock size={18} /> Auksion vaqti yakunlandi!
+                </div>
+                <p className="text-xs text-red-500 font-medium">
+                  Ushbu avtomobil uchun stavkalar qabul qilish to'xtatildi.
+                </p>
+              </div>
+            ) : !inMiniApp ? (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center space-y-3">
+                <LuLock className="mx-auto text-amber-500" size={28} />
+                <p className="text-xs text-amber-900 font-semibold">
+                  Auksionda qatnashish va narx taklif qilish uchun ilovani
+                  Telegram Mini App orqali oching!
+                </p>
+                <button
+                  onClick={() => openLink("https://t.me/avtotek_bot/app")}
+                  className="w-full py-3 bg-blue-600 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-transform"
+                >
+                  <LuSend /> Telegram Mini App da ochish
+                </button>
+              </div>
+            ) : !approvedState ? (
+              /* --- QOIDALAR VA ADMINGA BOG'LANISH QISMI --- */
+              <div className="bg-slate-900 mb-[30px] text-white rounded-3xl p-5 shadow-xl space-y-4 border border-slate-800">
+                <div className="flex items-center gap-2 text-amber-400 font-black text-sm uppercase tracking-wide">
+                  <LuShieldAlert size={20} /> Auksion Qoidalari & Ruxsat
+                </div>
+
+                <div className="text-xs text-slate-300 space-y-2 leading-relaxed bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/50">
+                  <p>
+                    📌 <strong>1-qoida:</strong> Stavka berilgach, uni bekor
+                    qilish imkoni yo'q.
+                  </p>
+                  <p>
+                    📌 <strong>2-qoida:</strong> G'olib bo'lganingizdan so'ng 24
+                    soat ichida bog'lanmasangiz, akkount bloklanadi.
+                  </p>
+                  <p>
+                    📌 <strong>3-qoida:</strong> Narx berish uchun Telegram ID
+                    orqali ma'muriyat tasdiqidan o'tish shart.
+                  </p>
+                </div>
+
+                <div className="bg-slate-800 p-3 rounded-xl flex justify-between items-center text-xs">
+                  <span className="text-slate-400">
+                    Sizning Chat ID (Telegram ID):
+                  </span>
+                  <strong className="text-amber-400 font-mono text-sm">
+                    {tgUser?.id || "Noma'lum"}
+                  </strong>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <button
+                    onClick={handleRequestAccess}
+                    disabled={requestSending}
+                    className="flex items-center justify-center gap-2 py-3 bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold rounded-2xl active:scale-95 transition-all shadow-lg shadow-blue-600/30"
+                  >
+                    {requestSending ? (
+                      "Yuborilmoqda..."
+                    ) : requestSent ? (
+                      <>
+                        <LuClock size={16} /> Ko'rib chiqilmoqda
+                      </>
+                    ) : (
+                      <>
+                        <LuSend size={16} /> Adminga yuborish
+                      </>
+                    )}
+                  </button>
+
+                  <a
+                    href="tel:+998901234567"
+                    className="flex items-center justify-center gap-2 py-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold rounded-2xl active:scale-95 transition-all shadow-lg shadow-emerald-600/30"
+                  >
+                    <LuPhone size={16} /> Qo'ng'iroq
+                  </a>
+                </div>
+              </div>
+            ) : (
+              /* --- STAVKA BERISH QISMI --- */
+              <form
+                onSubmit={handleBidSubmit}
+                className="space-y-2 pt-3 border-t mb-[30px] border-slate-200"
+              >
+                <div className="flex items-center gap-1.5 text-xs text-emerald-600 font-bold mb-2">
+                  <FaCircleCheck size={16} /> Akkountingiz auksion uchun
+                  tasdiqlangan
+                </div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase">
+                  O'zingiz stavka kiriting (Minimal: ${minValidBid}):
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    placeholder={`masalan: ${minValidBid}`}
+                    value={customBid}
+                    onChange={(e) => setCustomBid(e.target.value)}
+                    className={`flex-1 p-3 rounded-xl border-2 font-bold text-base outline-none transition-all ${
+                      customBid === ""
+                        ? "border-slate-200"
+                        : isValidBid
+                        ? "border-emerald-500 text-emerald-600 bg-emerald-50/30"
+                        : "border-red-500 text-red-600 bg-red-50/30"
+                    }`}
+                  />
+                  <button
+                    type="submit"
+                    disabled={!isValidBid || loading}
+                    className={`px-5 py-3 font-bold rounded-xl text-white transition-all ${
+                      isValidBid
+                        ? "bg-emerald-600 hover:bg-emerald-700 active:scale-95 shadow-lg shadow-emerald-600/30"
+                        : "bg-slate-300 cursor-not-allowed"
+                    }`}
+                  >
+                    {loading ? "..." : "Yuborish"}
+                  </button>
+                </div>
+              </form>
+            )}
+
             {/* INSTAGRAM & YOUTUBE */}
             {(auction.instagram || auction.youtube) && (
               <div className="flex gap-2 mb-5">
@@ -489,133 +617,7 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
               </div>
             </div>
 
-            {/* HOLATLAR BO'YICHA STAVKA QISMI */}
-            {checkingApproval ? (
-              <div className="p-4 text-center text-xs text-slate-400 font-semibold">
-                Ruxsat holati tekshirilmoqda...
-              </div>
-            ) : isAuctionEnded ? (
-              <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-center space-y-2">
-                <div className="flex items-center justify-center gap-2 text-red-600 font-bold text-sm">
-                  <LuLock size={18} /> Auksion vaqti yakunlandi!
-                </div>
-                <p className="text-xs text-red-500 font-medium">
-                  Ushbu avtomobil uchun stavkalar qabul qilish to'xtatildi.
-                </p>
-              </div>
-            ) : !inMiniApp ? (
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center space-y-3">
-                <LuLock className="mx-auto text-amber-500" size={28} />
-                <p className="text-xs text-amber-900 font-semibold">
-                  Auksionda qatnashish va narx taklif qilish uchun ilovani
-                  Telegram Mini App orqali oching!
-                </p>
-                <button
-                  onClick={() => openLink("https://t.me/avtotek_bot/app")}
-                  className="w-full py-3 bg-blue-600 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-transform"
-                >
-                  <LuSend /> Telegram Mini App da ochish
-                </button>
-              </div>
-            ) : !approvedState ? (
-              /* --- QOIDALAR VA ADMINGA BOG'LANISH QISMI --- */
-              <div className="bg-slate-900 text-white rounded-3xl p-5 shadow-xl space-y-4 border border-slate-800">
-                <div className="flex items-center gap-2 text-amber-400 font-black text-sm uppercase tracking-wide">
-                  <LuShieldAlert size={20} /> Auksion Qoidalari & Ruxsat
-                </div>
-
-                <div className="text-xs text-slate-300 space-y-2 leading-relaxed bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/50">
-                  <p>
-                    📌 <strong>1-qoida:</strong> Stavka berilgach, uni bekor
-                    qilish imkoni yo'q.
-                  </p>
-                  <p>
-                    📌 <strong>2-qoida:</strong> G'olib bo'lganingizdan so'ng 24
-                    soat ichida bog'lanmasangiz, akkount bloklanadi.
-                  </p>
-                  <p>
-                    📌 <strong>3-qoida:</strong> Narx berish uchun Telegram ID
-                    orqali ma'muriyat tasdiqidan o'tish shart.
-                  </p>
-                </div>
-
-                <div className="bg-slate-800 p-3 rounded-xl flex justify-between items-center text-xs">
-                  <span className="text-slate-400">
-                    Sizning Chat ID (Telegram ID):
-                  </span>
-                  <strong className="text-amber-400 font-mono text-sm">
-                    {tgUser?.id || "Noma'lum"}
-                  </strong>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5 pt-1">
-                  <button
-                    onClick={handleRequestAccess}
-                    disabled={requestSending}
-                    className="flex items-center justify-center gap-2 py-3 bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold rounded-2xl active:scale-95 transition-all shadow-lg shadow-blue-600/30"
-                  >
-                    {requestSending ? (
-                      "Yuborilmoqda..."
-                    ) : requestSent ? (
-                      <>
-                        <LuClock size={16} /> Ko'rib chiqilmoqda
-                      </>
-                    ) : (
-                      <>
-                        <LuSend size={16} /> Adminga yuborish
-                      </>
-                    )}
-                  </button>
-
-                  <a
-                    href="tel:+998901234567"
-                    className="flex items-center justify-center gap-2 py-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold rounded-2xl active:scale-95 transition-all shadow-lg shadow-emerald-600/30"
-                  >
-                    <LuPhone size={16} /> Qo'ng'iroq
-                  </a>
-                </div>
-              </div>
-            ) : (
-              /* --- STAVKA BERISH QISMI --- */
-              <form
-                onSubmit={handleBidSubmit}
-                className="space-y-2 pt-3 border-t border-slate-200"
-              >
-                <div className="flex items-center gap-1.5 text-xs text-emerald-600 font-bold mb-2">
-                  <FaCircleCheck size={16} /> Akkountingiz auksion uchun
-                  tasdiqlangan
-                </div>
-                <label className="text-[11px] font-bold text-slate-500 uppercase">
-                  O'zingiz stavka kiriting (Minimal: ${minValidBid}):
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    placeholder={`masalan: ${minValidBid}`}
-                    value={customBid}
-                    onChange={(e) => setCustomBid(e.target.value)}
-                    className={`flex-1 p-3 rounded-xl border-2 font-bold text-base outline-none transition-all ${
-                      customBid === ""
-                        ? "border-slate-200"
-                        : isValidBid
-                        ? "border-emerald-500 text-emerald-600 bg-emerald-50/30"
-                        : "border-red-500 text-red-600 bg-red-50/30"
-                    }`}
-                  />
-                  <button
-                    type="submit"
-                    disabled={!isValidBid || loading}
-                    className={`px-5 py-3 font-bold rounded-xl text-white transition-all ${
-                      isValidBid
-                        ? "bg-emerald-600 hover:bg-emerald-700 active:scale-95 shadow-lg shadow-emerald-600/30"
-                        : "bg-slate-300 cursor-not-allowed"
-                    }`}
-                  >
-                    {loading ? "..." : "Yuborish"}
-                  </button>
-                </div>
-              </form>
-            )}
+            {/* eski auksiyon joyi shuv joyda edi */}
           </div>
         </div>
       </motion.div>
