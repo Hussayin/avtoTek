@@ -14,7 +14,10 @@ export const approveUserForAuction = async (telegramId, userData = {}) => {
   if (!telegramId) throw new Error("Telegram ID kiritilmadi!");
 
   try {
-    const userRef = doc(db, "auction_users", String(telegramId));
+    // MUHIM: bu kolleksiya nomi "useAuction.js" hookidagi nom bilan
+    // AYNAN bir xil bo'lishi shart ("auction_approved_users"), aks holda
+    // admin tasdiqlagan ruxsat saytda ko'rinmay qoladi.
+    const userRef = doc(db, "auction_approved_users", String(telegramId));
     await setDoc(
       userRef,
       {
@@ -37,11 +40,32 @@ export const approveUserForAuction = async (telegramId, userData = {}) => {
   }
 };
 
+// 1.1 Foydalanuvchini auksiondan ruxsatdan olib tashlash (Admin Revoke)
+export const revokeUserApproval = async (telegramId) => {
+  if (!telegramId) throw new Error("Telegram ID kiritilmadi!");
+
+  try {
+    const userRef = doc(db, "auction_approved_users", String(telegramId));
+    await setDoc(
+      userRef,
+      {
+        isApproved: false,
+        revokedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    return true;
+  } catch (error) {
+    console.error("Ruxsatni bekor qilishda xatolik:", error);
+    throw error;
+  }
+};
+
 // 2. Foydalanuvchining auksion ruxsati bor-yo'qligini tekshirish
 export const checkUserApproval = async (telegramId) => {
   if (!telegramId) return false;
   try {
-    const userRef = doc(db, "auction_users", String(telegramId));
+    const userRef = doc(db, "auction_approved_users", String(telegramId));
     const userSnap = await getDoc(userRef);
 
     if (userSnap.exists()) {
@@ -104,15 +128,23 @@ export const placeBid = async ({
       throw new Error("Ushbu auksion hozirda faol emas!");
     }
 
+    const activePrice = Number(auctionData.currentPrice || currentPrice || 0);
+    const activeBidStep = Number(auctionData.bidStep || bidStep || 0);
+    // MUHIM: minimal stavka — joriy narx + stavka qadami (bidStep), shunchaki
+    // "joriy narxdan biroz yuqori" emas. Bu — frontendda (AuctionDetailModal)
+    // tuzatilgan bug'ning server tarafidagi ikkinchi himoya qatlami: hatto
+    // kimdir frontend tekshiruvini chetlab o'tsa ham, bu yerda to'xtatiladi.
+    const minValidBid = activePrice + activeBidStep;
+
     const finalBidAmount = amount
       ? Number(amount)
-      : Number(currentPrice || auctionData.currentPrice || 0) +
-        Number(bidStep || auctionData.bidStep || 0);
+      : activePrice + activeBidStep;
 
-    // 3. Yangi stavka amaldagidan katta ekanini tekshirish
-    const activePrice = Number(auctionData.currentPrice || currentPrice || 0);
-    if (finalBidAmount <= activePrice) {
-      throw new Error("Stavka summasi joriy narxdan yuqori bo'lishi kerak!");
+    // 3. Yangi stavka minimal qiymatdan (joriy narx + qadam) past emasligini tekshirish
+    if (finalBidAmount < minValidBid) {
+      throw new Error(
+        `Stavka kamida $${minValidBid.toLocaleString()} bo'lishi kerak!`
+      );
     }
 
     const bidData = {

@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { approveUserForAuction } from "../services/auctionService";
+import {
+  approveUserForAuction,
+  revokeUserApproval,
+} from "../services/auctionService";
 import { toast } from "react-toastify";
 import {
   FaUserCheck,
@@ -8,6 +11,8 @@ import {
   FaClock,
   FaCheckCircle,
   FaTrash,
+  FaUserSlash,
+  FaGavel,
 } from "react-icons/fa";
 import {
   collection,
@@ -24,6 +29,8 @@ const AdminApproval = () => {
   const [userName, setUserName] = useState("");
   const [loading, setLoading] = useState(false);
   const [requests, setRequests] = useState([]);
+  // Har bir Telegram ID bo'yicha stavkalar statistikasi: { [telegramId]: { count, lastAmount, lastAuctionTitle } }
+  const [userBidStats, setUserBidStats] = useState({});
 
   // REAL-VAQTDA ARIZALARNI CHIQARISH
   useEffect(() => {
@@ -34,6 +41,40 @@ const AdminApproval = () => {
         ...doc.data(),
       }));
       setRequests(list);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // BARCHA AUKSIONLARDAGI STAVKALARNI FOYDALANUVCHI BO'YICHA YIG'ISH
+  useEffect(() => {
+    const q = query(collection(db, "auctions"));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const stats = {};
+
+      snapshot.docs.forEach((docSnap) => {
+        const auctionData = docSnap.data();
+        const bids = auctionData.bidsHistory || [];
+
+        bids.forEach((bid) => {
+          const uid = String(bid.userId ?? "");
+          if (!uid) return;
+
+          if (!stats[uid]) {
+            stats[uid] = { count: 0, lastAmount: 0, lastAuctionTitle: "" };
+          }
+          stats[uid].count += 1;
+
+          // Eng oxirgi (eng katta) stavkani ko'rsatish uchun
+          if (bid.amount >= stats[uid].lastAmount) {
+            stats[uid].lastAmount = bid.amount;
+            stats[uid].lastAuctionTitle =
+              auctionData.name || auctionData.carId || "Auksion";
+          }
+        });
+      });
+
+      setUserBidStats(stats);
     });
 
     return () => unsubscribe();
@@ -65,6 +106,21 @@ const AdminApproval = () => {
     } catch (error) {
       console.error("O'chirishda xato:", error);
       toast.error("Arizani o'chirishda xatolik!");
+    }
+  };
+
+  // TASDIQLANGAN FOYDALANUVCHINI RUXSATDAN OLIB TASHLASH
+  const handleRevoke = async (req) => {
+    try {
+      await revokeUserApproval(String(req.telegramId));
+
+      const requestRef = doc(db, "auction_requests", req.id);
+      await updateDoc(requestRef, { status: "pending" });
+
+      toast.info(`🚫 ${req.name} ruxsatdan olib tashlandi.`);
+    } catch (error) {
+      console.error("Ruxsatni bekor qilishda xato:", error);
+      toast.error("Ruxsatni bekor qilishda xatolik yuz berdi!");
     }
   };
 
@@ -195,14 +251,36 @@ const AdminApproval = () => {
                     <span className="text-[10px] text-slate-400 font-mono block">
                       ID: {req.telegramId}
                     </span>
+                    {/* STAVKALAR STATISTIKASI — faqat stavka bergan bo'lsa ko'rinadi */}
+                    {userBidStats[String(req.telegramId)] && (
+                      <span className="text-[10px] text-blue-600 font-semibold flex items-center gap-1 mt-0.5">
+                        <FaGavel size={9} />
+                        Stavkalar: {
+                          userBidStats[String(req.telegramId)].count
+                        }{" "}
+                        ta • oxirgisi: $
+                        {Number(
+                          userBidStats[String(req.telegramId)].lastAmount
+                        ).toLocaleString()}
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 <div className="flex items-center gap-1.5">
                   {req.status === "approved" ? (
-                    <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">
-                      <FaCheckCircle /> Tasdiqlandi
-                    </span>
+                    <>
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200">
+                        <FaCheckCircle /> Tasdiqlandi
+                      </span>
+                      <button
+                        onClick={() => handleRevoke(req)}
+                        className="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 active:scale-95 text-red-600 text-xs font-bold rounded-lg transition-transform border border-red-200 flex items-center gap-1"
+                        title="Ruxsatni bekor qilish"
+                      >
+                        <FaUserSlash />
+                      </button>
+                    </>
                   ) : (
                     <button
                       onClick={() => handleApproveFromList(req)}
