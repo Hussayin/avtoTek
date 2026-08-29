@@ -362,20 +362,33 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
             {/* OXIRGI STAVKA EGISI KO'RINIShI */}
             {auction.lastBidder && (
               <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl flex items-center justify-between mb-4 text-xs">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center">
-                    {auction.lastBidder.userName?.charAt(0) || "U"}
-                  </div>
-                  <div>
+                <div className="flex items-center gap-2 min-w-0">
+                  {auction.lastBidder.photoUrl ? (
+                    <img
+                      src={auction.lastBidder.photoUrl}
+                      alt=""
+                      className="w-9 h-9 rounded-full object-cover shrink-0 border border-emerald-200"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0">
+                      {auction.lastBidder.userName?.charAt(0) || "U"}
+                    </div>
+                  )}
+                  <div className="min-w-0">
                     <span className="text-slate-500 block text-[10px]">
                       Oxirgi stavka egasi
                     </span>
-                    <strong className="text-slate-800 font-semibold">
+                    <strong className="text-slate-800 font-semibold truncate block">
                       {auction.lastBidder.userName}
                     </strong>
+                    {auction.lastBidder.userId && (
+                      <span className="text-slate-400 font-mono text-[9px] block truncate">
+                        ID: {auction.lastBidder.userId}
+                      </span>
+                    )}
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="text-right shrink-0">
                   <span className="text-emerald-700 font-extrabold text-sm block">
                     ${auction.lastBidder.amount?.toLocaleString()}
                   </span>

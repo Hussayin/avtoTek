@@ -153,6 +153,7 @@ export const placeBid = async ({
         user?.last_name || ""
       }`.trim(),
       username: user?.username || "",
+      photoUrl: user?.photo_url || "",
       amount: finalBidAmount,
       createdAt: new Date().toISOString(),
     };
