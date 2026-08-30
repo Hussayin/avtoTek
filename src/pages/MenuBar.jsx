@@ -13,7 +13,7 @@ const MenuBar = () => {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <NavLink
           to="/bozor"
-          className="flex  flex-col items-center justify-center p-3 bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md active:scale-95 transition-all duration-200 group"
+          className="flex  flex-col items-center justify-center p-3 bg-white rounded-2xl border-3 border-slate-100 shadow-sm hover:shadow-md active:scale-95 transition-all duration-200 group"
         >
           {/* Ikonka orqa foni va o'zi */}
           <div
@@ -29,7 +29,7 @@ const MenuBar = () => {
         </NavLink>
         <NavLink
           to="/sell"
-          className="flex  flex-col items-center justify-center p-3 bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md active:scale-95 transition-all duration-200 group"
+          className="flex  flex-col items-center justify-center p-3 bg-white rounded-2xl border-3 border-slate-100 shadow-sm hover:shadow-md active:scale-95 transition-all duration-200 group"
         >
           {/* Ikonka orqa foni va o'zi */}
           <div
@@ -45,7 +45,7 @@ const MenuBar = () => {
         </NavLink>
         <NavLink
           to="/auction"
-          className="flex  flex-col items-center justify-center p-3 bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md active:scale-95 transition-all duration-200 group"
+          className="flex  flex-col items-center justify-center p-3 bg-white rounded-2xl border-3 border-slate-100 shadow-sm hover:shadow-md active:scale-95 transition-all duration-200 group"
         >
           {/* Ikonka orqa foni va o'zi */}
           <div
@@ -61,7 +61,7 @@ const MenuBar = () => {
         </NavLink>
         <NavLink
           to="/valuation"
-          className="flex  flex-col items-center justify-center p-3 bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-md active:scale-95 transition-all duration-200 group"
+          className="flex  flex-col items-center justify-center p-3 bg-white rounded-2xl border-3 border-slate-100 shadow-sm hover:shadow-md active:scale-95 transition-all duration-200 group"
         >
           {/* Ikonka orqa foni va o'zi */}
           <div

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
@@ -23,6 +23,24 @@ import { NavLink } from "react-router-dom";
 const BOT_TOKEN = "8662301963:AAH2CDSG36iZR-tSoOavYI7sNxE1jzfeTNQ"; // masalan: "6123456789:AAXxxxx..."
 const CHAT_ID = "-1004412216596"; // masalan: "123456789" yoki "-100xxxx..."
 
+// Filter va Hub bo'limlaridagi ro'yxat bilan bir xil — nomlar mos kelishi uchun
+const LOCATIONS = [
+  "Toshkent shahri",
+  "Toshkent viloyati",
+  "Andijon",
+  "Farg'ona",
+  "Namangan",
+  "Samarqand",
+  "Buxoro",
+  "Navoiy",
+  "Qashqadaryo",
+  "Surxondaryo",
+  "Jizzax",
+  "Sirdaryo",
+  "Xorazm",
+  "Qoraqalpog'iston",
+];
+
 const SellCar = () => {
   const [images, setImages] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -33,14 +51,32 @@ const SellCar = () => {
     price: "",
     year: "",
     mileage: "",
-    ownerName: "",
-    location: "",
+    ownerName: "O'zimning nomimda",
+    location: "Toshkent shahri",
     phone: "",
     description: "",
   });
 
   // Xatolik bo'lgan inputlarni belgilash uchun
   const [errors, setErrors] = useState({});
+
+  // RASM PREVIEW URL'LARI — faqat "images" ro'yxati o'zgarganda qayta hisoblanadi
+  // (formData/typing tufayli bo'ladigan har bir re-renderda EMAS). Bu — inputlar
+  // yozayotganda "qotib qolish" muammosining asosiy sababini bartaraf etadi:
+  // avvalgi kodda URL.createObjectURL() HAR BIR renderda (shu jumladan har bir
+  // harf yozilganda ham) qayta chaqirilib, xotirada tozalanmagan URL'lar
+  // to'planib borar edi.
+  const imagePreviews = useMemo(
+    () => images.map((file) => URL.createObjectURL(file)),
+    [images]
+  );
+
+  // Komponent yangilanganda/yopilganda eski URL'larni xotiradan tozalash
+  useEffect(() => {
+    return () => {
+      imagePreviews.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [imagePreviews]);
 
   // Rasmlarni tanlash (kamida 4 ta, maksimal 10 ta)
   const handleImageUpload = (e) => {
@@ -148,8 +184,8 @@ ${formData.description || "Izoh yo'q"}
         price: "",
         year: "",
         mileage: "",
-        ownerName: "",
-        location: "",
+        ownerName: "O'zimning nomimda",
+        location: "Toshkent shahri",
         phone: "",
         description: "",
       });
@@ -222,7 +258,7 @@ ${formData.description || "Izoh yo'q"}
                 className="relative h-20 rounded-xl overflow-hidden border border-slate-200 group"
               >
                 <img
-                  src={URL.createObjectURL(file)}
+                  src={imagePreviews[idx]}
                   alt="car"
                   className="w-full h-full object-cover"
                 />
@@ -351,19 +387,22 @@ ${formData.description || "Izoh yo'q"}
               Mashina kimning nomida
             </label>
             <div className="relative">
-              <LuUserCheck className="absolute left-3 top-3 text-slate-400 text-base" />
-              <input
-                type="text"
+              <LuUserCheck className="absolute left-3 top-3 text-slate-400 text-base pointer-events-none" />
+              <select
                 name="ownerName"
-                placeholder="O'zimning nomimda"
                 value={formData.ownerName}
                 onChange={handleChange}
-                className={`w-full pl-9 pr-3 py-2.5 bg-white border rounded-xl text-sm outline-none transition-all ${
+                className={`w-full pl-9 pr-3 py-2.5 bg-white border rounded-xl text-sm outline-none transition-all appearance-none ${
                   errors.ownerName
                     ? "border-rose-500 ring-1 ring-rose-500"
                     : "border-slate-200 focus:border-blue-500"
                 }`}
-              />
+              >
+                <option value="O'zimning nomimda">O'zimning nomimda</option>
+                <option value="Ishonchnoma bo'yicha">
+                  Ishonchnoma bo'yicha
+                </option>
+              </select>
             </div>
           </div>
 
@@ -372,19 +411,23 @@ ${formData.description || "Izoh yo'q"}
               Viloyat / Shahar
             </label>
             <div className="relative">
-              <LuMapPin className="absolute left-3 top-3 text-slate-400 text-base" />
-              <input
-                type="text"
+              <LuMapPin className="absolute left-3 top-3 text-slate-400 text-base pointer-events-none" />
+              <select
                 name="location"
-                placeholder="Toshkent sh."
                 value={formData.location}
                 onChange={handleChange}
-                className={`w-full pl-9 pr-3 py-2.5 bg-white border rounded-xl text-sm outline-none transition-all ${
+                className={`w-full pl-9 pr-3 py-2.5 bg-white border rounded-xl text-sm outline-none transition-all appearance-none ${
                   errors.location
                     ? "border-rose-500 ring-1 ring-rose-500"
                     : "border-slate-200 focus:border-blue-500"
                 }`}
-              />
+              >
+                {LOCATIONS.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {loc}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </div>
@@ -397,7 +440,7 @@ ${formData.description || "Izoh yo'q"}
           <div className="relative">
             <LuPhone className="absolute left-3 top-3 text-slate-400 text-base" />
             <input
-              type="text"
+              type="tel"
               name="phone"
               placeholder="+998 90 123 45 67"
               value={formData.phone}
