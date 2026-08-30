@@ -11,10 +11,11 @@ import SellCar from "./pages/SellCar";
 import LikedProduct from "./pages/LikedProduct";
 import Bozor from "./pages/Bozor";
 import Admin from "./pages/Admin";
+import InstallmentPage from "./pages/InstallmentPage"; // YANGI QO'SHILDI
 
 // Auksion Moduli Sahifalari va Komponentlari
 import AuctionPage from "./auction/pages/AuctionPage";
-import AuctionDetail from "./auction/pages/AuctionDetail"; // YANGI QO'SHILDI
+import AuctionDetail from "./auction/pages/AuctionDetail";
 import AdminApproval from "./auction/admin/AdminApproval";
 import TelegramGuard from "./auction/components/TelegramGuard";
 
@@ -36,8 +37,9 @@ const App = () => {
         <Route path="/about" element={<About />} />
         <Route path="/sell" element={<SellCar />} />
         <Route path="/bozor" element={<Bozor />} />
+        <Route path="/nasiya" element={<InstallmentPage />} />{" "}
+        {/* YANGI ROUTE */}
         <Route path="/favorites" element={<LikedProduct />} />
-
         {/* Telegram auksion ro'yxati sahifasi */}
         <Route
           path="/auction"
@@ -47,7 +49,6 @@ const App = () => {
             </TelegramGuard>
           }
         />
-
         {/* Bitta auksionning batafsil sahifasi (/auction/id) */}
         <Route
           path="/auction/:id"
@@ -57,7 +58,6 @@ const App = () => {
             </TelegramGuard>
           }
         />
-
         {/* Admin sahifalar */}
         <Route path="/admin-avtotek-2026" element={<Admin />} />
         <Route path="/admin/auction-users" element={<AdminApproval />} />

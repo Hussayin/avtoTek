@@ -1,0 +1,80 @@
+import React, { useState, useEffect } from "react";
+import { collection, onSnapshot } from "firebase/firestore";
+import { db } from "../firebaseConfig";
+import InstallmentCard from "./InstallmentCard";
+import InstallmentDetailModal from "./InstallmentDetailModal";
+
+const InstallmentPage = () => {
+  const [cars, setCars] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCar, setSelectedCar] = useState(null);
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(
+      collection(db, "installment_cars"),
+      (snapshot) => {
+        const list = snapshot.docs
+          .map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+          }))
+          .filter((item) => item.status !== "no-active");
+
+        setCars(list);
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Nasiya mashinalarini yuklashda xato:", error);
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-slate-50 pb-24 p-4">
+      <div className="mb-5">
+        <h1 className="text-2xl font-black text-slate-900">Nasiya Savdo</h1>
+        <p className="text-xs text-slate-500 mt-0.5">
+          Qulay boshlang'ich to'lov va muddatli to'lov variantlari
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="grid grid-cols-2 gap-3">
+          {[1, 2, 3, 4].map((n) => (
+            <div
+              key={n}
+              className="bg-white rounded-2xl h-64 animate-pulse border border-slate-100 p-3"
+            />
+          ))}
+        </div>
+      ) : cars && cars.length > 0 ? (
+        <div className="grid grid-cols-2 gap-3">
+          {cars.map((car) => (
+            <InstallmentCard
+              key={car.id || car.messageId}
+              item={car}
+              onClick={() => setSelectedCar(car)}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="py-20 text-center text-slate-400 text-sm">
+          Hozircha nasiya savdo uchun e'lonlar mavjud emas
+        </div>
+      )}
+
+      {/* Detail Modal */}
+      {selectedCar && (
+        <InstallmentDetailModal
+          car={selectedCar}
+          onClose={() => setSelectedCar(null)}
+        />
+      )}
+    </div>
+  );
+};
+
+export default InstallmentPage;
