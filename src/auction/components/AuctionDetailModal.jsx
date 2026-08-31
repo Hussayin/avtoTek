@@ -27,7 +27,7 @@ import { getTelegramUser } from "../services/telegram";
 import { toast } from "react-toastify";
 import CountdownTimer from "./CountdownTimer";
 
-//! Valyuta kursi (Aksioningizga mos ravishda yoki API orqali sozlashingiz mumkin)
+//! Valyuta kursi
 const USD_RATE = 12700;
 
 /* 1. KATTALASHTIRILGAN RASM REJIMI (FULLSCREEN GALLERY) */
@@ -143,7 +143,7 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
   const [showGallery, setShowGallery] = useState(false);
   const [activeImgIndex, setActiveImgIndex] = useState(0);
 
-  // Foydalanuvchining ruxsat holatini lokal ravishda tekshirish
+  // Ruxsat holati
   const [approvedState, setApprovedState] = useState(propApproved || false);
   const [checkingApproval, setCheckingApproval] = useState(true);
 
@@ -151,15 +151,19 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
     getTelegramUser() || window.Telegram?.WebApp?.initDataUnsafe?.user;
   const inMiniApp = Boolean(tgUser?.id);
 
-  // Real-time yoki Firestore orqali ruxsatni qayta tekshirib olish
   useEffect(() => {
     let isMounted = true;
     const verifyUser = async () => {
       if (tgUser?.id) {
-        const approved = await checkUserApproval(tgUser.id);
-        if (isMounted) {
-          setApprovedState(approved);
-          setCheckingApproval(false);
+        try {
+          const approved = await checkUserApproval(tgUser.id);
+          if (isMounted) {
+            setApprovedState(Boolean(approved));
+          }
+        } catch (err) {
+          console.error("Approval status check error:", err);
+        } finally {
+          if (isMounted) setCheckingApproval(false);
         }
       } else {
         if (isMounted) setCheckingApproval(false);
@@ -171,6 +175,7 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
     };
   }, [tgUser?.id]);
 
+  // Real vaqtdagi auksion narxi va min valid stavka
   const currentPrice = Number(
     auction.currentPrice || auction.startingPrice || 0
   );
@@ -249,7 +254,7 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
     }
   };
 
-  // STAVKA YUBORISH
+  // YANGI STAVKA YUBORISH (OXIRGI STAVKA EGISI HAR SAFAR YANGILANADI)
   const handleBidSubmit = async (e) => {
     e.preventDefault();
     if (isAuctionEnded) {
@@ -275,13 +280,21 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
 
     setLoading(true);
     try {
+      // Har bir yangi stavka yuborilganda foydalanuvchining yangi malumotlari Firestore va UI da yangilanadi
       await placeBid({
         auctionId: auction.id,
-        user: tgUser,
+        user: {
+          id: tgUser.id,
+          first_name: tgUser.first_name || "",
+          last_name: tgUser.last_name || "",
+          username: tgUser.username || "",
+          photo_url: tgUser.photo_url || "",
+        },
         amount: bidValue,
         endTime: auction.endTime,
       });
-      toast.success(`Stavka qabul qilindi: $${bidValue}`);
+
+      toast.success(`Stavka qabul qilindi: $${bidValue.toLocaleString()}`);
       setCustomBid("");
     } catch (err) {
       console.error("Stavka yuborishda xato:", err);
@@ -367,19 +380,29 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
               </div>
             </div>
 
-            {/* OXIRGI STAVKA EGISI KO'RINIShI */}
+            {/* HAR SAFAR YANGILANUVCHI OXIRGI STAVKA EGISI KO'RINISHI */}
             {auction.lastBidder && (
-              <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl flex items-center justify-between mb-4 text-xs">
+              <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl flex items-center justify-between mb-4 text-xs transition-all">
                 <div className="flex items-center gap-2 min-w-0">
-                  {auction.lastBidder.photoUrl ? (
+                  {auction.lastBidder.photoUrl ||
+                  auction.lastBidder.photo_url ? (
                     <img
-                      src={auction.lastBidder.photoUrl}
+                      src={
+                        auction.lastBidder.photoUrl ||
+                        auction.lastBidder.photo_url
+                      }
                       alt=""
                       className="w-9 h-9 rounded-full object-cover shrink-0 border border-emerald-200"
                     />
                   ) : (
                     <div className="w-9 h-9 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0">
-                      {auction.lastBidder.userName?.charAt(0) || "U"}
+                      {(
+                        auction.lastBidder.userName ||
+                        auction.lastBidder.name ||
+                        "U"
+                      )
+                        .charAt(0)
+                        .toUpperCase()}
                     </div>
                   )}
                   <div className="min-w-0">
@@ -387,23 +410,32 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
                       Oxirgi stavka egasi
                     </span>
                     <strong className="text-slate-800 font-semibold truncate block">
-                      {auction.lastBidder.userName}
+                      {auction.lastBidder.userName ||
+                        auction.lastBidder.name ||
+                        "Noma'lum"}
                     </strong>
-                    {auction.lastBidder.userId && (
+                    {(auction.lastBidder.userId ||
+                      auction.lastBidder.telegramId) && (
                       <span className="text-slate-400 font-mono text-[9px] block truncate">
-                        ID: {auction.lastBidder.userId}
+                        ID:{" "}
+                        {auction.lastBidder.userId ||
+                          auction.lastBidder.telegramId}
                       </span>
                     )}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
                   <span className="text-emerald-700 font-extrabold text-sm block">
-                    ${auction.lastBidder.amount?.toLocaleString()}
+                    $
+                    {Number(
+                      auction.lastBidder.amount || currentPrice
+                    ).toLocaleString()}
                   </span>
                   <span className="text-emerald-600/80 font-bold text-[10px] block">
                     ≈{" "}
                     {(
-                      (auction.lastBidder.amount || 0) * USD_RATE
+                      Number(auction.lastBidder.amount || currentPrice) *
+                      USD_RATE
                     ).toLocaleString()}{" "}
                     UZS
                   </span>
@@ -518,9 +550,9 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
 
                 <div className="flex justify-between items-center">
                   <label className="text-[11px] font-bold text-slate-500 uppercase">
-                    O'zingiz stavka kiriting (Minimal: ${minValidBid}):
+                    O'zingiz stavka kiriting (Minimal: $
+                    {minValidBid.toLocaleString()}):
                   </label>
-                  {/* INPUT USTIDAGI UZS KORINIShI */}
                   {customBid !== "" && !isNaN(customBid) && (
                     <span className="text-[11px] font-extrabold text-blue-600 animate-pulse">
                       ≈ {(Number(customBid) * USD_RATE).toLocaleString()} UZS
