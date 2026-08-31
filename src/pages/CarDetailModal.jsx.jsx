@@ -13,6 +13,7 @@ import {
   LuExpand,
 } from "react-icons/lu";
 import { FaInstagram, FaYoutube } from "react-icons/fa";
+import PriceTag from "../comps/PriceTag";
 
 const FUTURE_FIELDS = [
   { key: "bodyType", label: "Kuzov turi" },
@@ -278,9 +279,7 @@ const CarDetailModal = ({ car, onClose }) => {
                 {car.listingId}
               </div>
             )}
-            <div className="text-blue-600 font-black text-3xl mb-4">
-              ${Number(car.price || 0).toLocaleString()}
-            </div>
+            <PriceTag usd={car.price} size="lg" className="mb-4" />
 
             {/* INSTAGRAM VA YOUTUBE TUGMALARI */}
             {(instagramUrl || youtubeUrl) && (
@@ -350,7 +349,7 @@ const CarDetailModal = ({ car, onClose }) => {
 
             {/* TAVSIF */}
             {car.description && (
-              <div className="mb-5">
+              <div className="mb-30 ">
                 <div className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">
                   Tavsif
                 </div>
@@ -361,7 +360,7 @@ const CarDetailModal = ({ car, onClose }) => {
             )}
 
             {/* QO'SHIMCHA MAYDONLAR */}
-            <div className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">
+            {/* <div className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">
               Qo'shimcha
             </div>
             <div className="grid grid-cols-2 gap-2.5">
@@ -372,7 +371,7 @@ const CarDetailModal = ({ car, onClose }) => {
                   value={car[field.key]}
                 />
               ))}
-            </div>
+            </div> */}
           </div>
         </div>
       </motion.div>

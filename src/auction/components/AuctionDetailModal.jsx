@@ -27,6 +27,9 @@ import { getTelegramUser } from "../services/telegram";
 import { toast } from "react-toastify";
 import CountdownTimer from "./CountdownTimer";
 
+//! Valyuta kursi (Aksioningizga mos ravishda yoki API orqali sozlashingiz mumkin)
+const USD_RATE = 12700;
+
 /* 1. KATTALASHTIRILGAN RASM REJIMI (FULLSCREEN GALLERY) */
 const FullscreenGallery = ({ images, startIndex, onClose }) => {
   const [index, setIndex] = useState(startIndex);
@@ -237,7 +240,6 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
 
       setRequestSent(true);
       toast.success("Arizangiz adminga yuborildi!");
-      // Telegram admonga to'g'ridan-to'g'ri o'tish
       openLink("https://t.me/avtotek_admin");
     } catch (err) {
       console.error("Ariza yuborishda xato:", err);
@@ -355,8 +357,14 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
               {auction.title || auction.name || "Auksion Avtomobili"}
             </h2>
 
-            <div className="text-blue-600 font-black text-3xl mb-3">
-              ${currentPrice.toLocaleString()}
+            {/* ASOSIY NARX VA UZS QIYMATI */}
+            <div className="mb-3 flex items-end gap-2 ">
+              <div className="text-blue-600 font-black text-3xl leading-none">
+                ${currentPrice.toLocaleString()}
+              </div>
+              <div className="text-slate-400 font-bold text-xs mt-1">
+                {(currentPrice * USD_RATE).toLocaleString()} UZS
+              </div>
             </div>
 
             {/* OXIRGI STAVKA EGISI KO'RINIShI */}
@@ -392,6 +400,13 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
                   <span className="text-emerald-700 font-extrabold text-sm block">
                     ${auction.lastBidder.amount?.toLocaleString()}
                   </span>
+                  <span className="text-emerald-600/80 font-bold text-[10px] block">
+                    ≈{" "}
+                    {(
+                      (auction.lastBidder.amount || 0) * USD_RATE
+                    ).toLocaleString()}{" "}
+                    UZS
+                  </span>
                 </div>
               </div>
             )}
@@ -406,7 +421,7 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
 
             {/* HOLATLAR BO'YICHA STAVKA QISMI */}
             {checkingApproval ? (
-              <div className="p-4 text-center  text-xs text-slate-400 font-semibold">
+              <div className="p-4 text-center text-xs text-slate-400 font-semibold">
                 Ruxsat holati tekshirilmoqda...
               </div>
             ) : isAuctionEnded ? (
@@ -500,9 +515,19 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
                   <FaCircleCheck size={16} /> Akkountingiz auksion uchun
                   tasdiqlangan
                 </div>
-                <label className="text-[11px] font-bold text-slate-500 uppercase">
-                  O'zingiz stavka kiriting (Minimal: ${minValidBid}):
-                </label>
+
+                <div className="flex justify-between items-center">
+                  <label className="text-[11px] font-bold text-slate-500 uppercase">
+                    O'zingiz stavka kiriting (Minimal: ${minValidBid}):
+                  </label>
+                  {/* INPUT USTIDAGI UZS KORINIShI */}
+                  {customBid !== "" && !isNaN(customBid) && (
+                    <span className="text-[11px] font-extrabold text-blue-600 animate-pulse">
+                      ≈ {(Number(customBid) * USD_RATE).toLocaleString()} UZS
+                    </span>
+                  )}
+                </div>
+
                 <div className="flex gap-2">
                   <input
                     type="number"
@@ -629,8 +654,6 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
                 </div>
               </div>
             </div>
-
-            {/* eski auksiyon joyi shuv joyda edi */}
           </div>
         </div>
       </motion.div>

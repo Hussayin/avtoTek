@@ -1,10 +1,7 @@
 import React from "react";
-import {
-  FaCalendarAlt,
-  FaTachometerAlt,
-  FaGasPump,
-  FaMapMarkerAlt,
-} from "react-icons/fa";
+import { FaMapMarkerAlt } from "react-icons/fa";
+import PriceTag from "../comps/PriceTag";
+import { formatUZS } from "../utils/currency";
 
 const InstallmentCard = ({ item, onClick }) => {
   if (!item) return null;
@@ -30,7 +27,7 @@ const InstallmentCard = ({ item, onClick }) => {
     >
       <div>
         {/* Rasm qismi */}
-        <div className="relative h-40 bg-slate-100 overflow-hidden">
+        <div className="relative h-36 bg-slate-100 overflow-hidden">
           {image ? (
             <img
               src={image}
@@ -42,65 +39,56 @@ const InstallmentCard = ({ item, onClick }) => {
               Rasm yo'q
             </div>
           )}
-          <span className="absolute top-2.5 left-2.5 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">
+          <span className="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">
             Nasiya Savdo
           </span>
         </div>
 
         {/* Ma'lumot qismi */}
-        <div className="p-3 space-y-2">
-          <h3 className="font-extrabold text-sm text-slate-900 truncate">
-            {item.name || "Nomi ko'rsatilmagan"}
-          </h3>
-
-          {/* Narx paneli */}
-          <div className="bg-slate-50 p-2 rounded-xl border border-slate-100 space-y-1">
-            <div className="flex justify-between items-center text-xs">
-              <span className="text-slate-400 font-medium">Boshlang'ich:</span>
-              <span className="font-black text-slate-800">
-                ${Number(item.minDownPayment || 0).toLocaleString()}
-              </span>
-            </div>
-            <div className="flex justify-between items-center text-xs">
-              <span className="text-slate-400 font-medium">
-                Oylik (~{item.maxPeriod} oy):
-              </span>
-              <span className="font-black text-blue-600">
-                ${approxMonthly.toLocaleString()}/oy
-              </span>
+        <div className="p-2.5 space-y-1.5">
+          <div>
+            <h3 className="font-extrabold text-[13px] text-slate-900 truncate leading-snug">
+              {item.name || "Nomi ko'rsatilmagan"}
+            </h3>
+            <div className="flex items-center gap-1 text-[10px] text-slate-400 mt-0.5">
+              <FaMapMarkerAlt className="shrink-0" />
+              <span className="truncate">{item.location || "O'zbekiston"}</span>
             </div>
           </div>
 
-          {/* Parametrlar */}
-          <div className="grid grid-cols-2 gap-1.5 text-[11px] text-slate-500 pt-1">
-            <div className="flex items-center gap-1">
-              <FaCalendarAlt className="text-slate-400 shrink-0" />
-              <span>{item.year || "—"} yil</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <FaTachometerAlt className="text-slate-400 shrink-0" />
-              <span>{item.mileage ? `${item.mileage} km` : "—"}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <FaGasPump className="text-slate-400 shrink-0" />
-              <span className="truncate">{item.fuel || "—"}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <FaMapMarkerAlt className="text-slate-400 shrink-0" />
-              <span className="truncate">{item.location || "—"}</span>
+          {/* Boshlang'ich to'lov */}
+          <div className="flex justify-between items-center text-[11px]">
+            <span className="text-slate-400 font-medium">
+              Boshlang'ich to'lov:
+            </span>
+            <span className="font-bold text-slate-700">
+              ${Number(item.minDownPayment || 0).toLocaleString()}
+            </span>
+          </div>
+
+          {/* Oylik to'lov — kartaning asosiy e'tibor markazi */}
+          <div className="bg-blue-50 rounded-xl px-2.5 py-2 flex items-center justify-between border border-blue-100">
+            <span className="text-[10px] text-blue-700/70 font-bold uppercase tracking-wide">
+              Oyiga ({item.maxPeriod || "?"} oy)
+            </span>
+            <div className="text-right leading-tight">
+              <div className="text-[18px] font-black text-blue-600 leading-none">
+                ${approxMonthly.toLocaleString()}
+              </div>
+              <div className="text-[9px] text-blue-400 font-semibold mt-0.5">
+                ≈ {formatUZS(approxMonthly)}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Umumiy narx */}
-      <div className="px-3 pb-3 pt-1 border-t border-slate-50 flex justify-between items-center">
-        <span className="text-[10px] text-slate-400 font-semibold uppercase">
-          Umumiy narxi:
-        </span>
-        <span className="text-xs font-bold text-slate-700">
-          ${Number(item.totalPrice || 0).toLocaleString()}
-        </span>
+      <div className="px-2.5 pb-2.5 pt-1 border-t border-slate-50">
+        <div className="text-[10px] text-slate-400 font-semibold uppercase mb-0.5">
+          Umumiy narxi
+        </div>
+        <PriceTag usd={item.totalPrice} size="xs" />
       </div>
     </div>
   );

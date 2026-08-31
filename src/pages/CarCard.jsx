@@ -5,6 +5,7 @@ import { LuHeart, LuMapPin, LuCalendar } from "react-icons/lu";
 import { FaHeart } from "react-icons/fa";
 import CarDetailModal from "./CarDetailModal.jsx";
 import { isCarLiked, toggleCarLike } from "./Likes";
+import PriceTag from "../comps/PriceTag";
 
 const CarCard = ({ car }) => {
   // =========================================================
@@ -137,9 +138,7 @@ const CarCard = ({ car }) => {
                 NARXI
             ================================================== */}
 
-            <div className="text-blue-600 font-extrabold text-[16px] mb-0.5">
-              ${Number(car?.price || 0).toLocaleString()}
-            </div>
+            <PriceTag usd={car?.price} size="sm" className="mb-0.5" />
 
             {/* =================================================
                 YILI VA PROBEG

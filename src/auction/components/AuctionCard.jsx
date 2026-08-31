@@ -1,6 +1,7 @@
 import React from "react";
 import { FaCalendarAlt, FaMapMarkerAlt } from "react-icons/fa";
 import CountdownTimer from "./CountdownTimer";
+import PriceTag from "../../comps/PriceTag";
 
 const AuctionCard = ({ item, onClick }) => {
   if (!item) return null;
@@ -9,6 +10,9 @@ const AuctionCard = ({ item, onClick }) => {
     item.images && item.images.length > 0
       ? item.images[0]
       : item.image || "https://via.placeholder.com/300";
+
+  const displayPrice =
+    item.currentPrice || item.startingPrice || item.price || 0;
 
   return (
     <div
@@ -32,13 +36,7 @@ const AuctionCard = ({ item, onClick }) => {
             {item.title || item.name || "Nomsiz e'lon"}
           </h3>
           <div className="text-blue-600 font-extrabold text-base">
-            $
-            {(
-              item.currentPrice ||
-              item.startingPrice ||
-              item.price ||
-              0
-            ).toLocaleString()}
+            <PriceTag usd={displayPrice} size="sm" />
           </div>
           <div className="text-[11px] text-slate-400 font-medium">
             {item.year || "2025"}-yil •{" "}

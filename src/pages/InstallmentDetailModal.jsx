@@ -12,8 +12,11 @@ import {
   LuChevronRight,
   LuExpand,
   LuCalculator,
+  LuArrowUpDown,
 } from "react-icons/lu";
 import { FaInstagram, FaYoutube } from "react-icons/fa";
+
+const USD_TO_UZS = 12700; // Valyuta kursi
 
 const FUTURE_FIELDS = [
   { key: "bodyType", label: "Kuzov turi" },
@@ -24,16 +27,16 @@ const FUTURE_FIELDS = [
 const StatChip = ({ icon: Icon, label, value }) => {
   const hasValue = value && value !== "" && value !== "-";
   return (
-    <div className="bg-white rounded-2xl p-3 flex flex-col gap-1.5 min-w-0 shadow-sm border border-slate-100">
+    <div className="bg-white rounded-2xl p-3.5 flex flex-col gap-1.5 min-w-0 shadow-sm border border-slate-100/80">
       <div className="flex items-center gap-1.5 text-slate-400">
-        {Icon && <Icon size={14} />}
-        <span className="text-[10px] font-semibold uppercase tracking-wide">
+        {Icon && <Icon size={15} />}
+        <span className="text-[10px] font-bold uppercase tracking-wider">
           {label}
         </span>
       </div>
       <span
         className={`text-sm font-bold truncate ${
-          hasValue ? "text-slate-900" : "text-slate-300 font-medium"
+          hasValue ? "text-slate-800" : "text-slate-300 font-medium"
         }`}
       >
         {hasValue ? value : "Kiritilmagan"}
@@ -58,7 +61,7 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[100] bg-black flex flex-col justify-between"
+      className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-xl flex flex-col justify-between"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -69,7 +72,7 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
         onClick={(e) => e.stopPropagation()}
       >
         {images.length > 1 ? (
-          <div className="px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-bold shadow-md">
+          <div className="px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md text-white text-xs font-semibold border border-white/10">
             {index + 1} / {images.length}
           </div>
         ) : (
@@ -78,9 +81,9 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
 
         <button
           onClick={onClose}
-          className="w-11 h-11 rounded-full bg-slate-900/90 border border-white/30 flex items-center justify-center text-white active:scale-95 transition-transform shadow-2xl"
+          className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white active:scale-95 transition-all shadow-2xl"
         >
-          <LuX size={24} />
+          <LuX size={22} />
         </button>
       </div>
 
@@ -99,7 +102,7 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
         <img
           src={images[index]}
           alt=""
-          className="max-w-full max-h-[80vh] object-contain pointer-events-none select-none rounded-md"
+          className="max-w-full max-h-[80vh] object-contain pointer-events-none select-none rounded-lg"
           draggable={false}
         />
       </motion.div>
@@ -111,7 +114,7 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
               e.stopPropagation();
               goPrev();
             }}
-            className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/80 border border-white/20 flex items-center justify-center text-white active:scale-90 transition-transform shadow-xl z-20"
+            className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/50 backdrop-blur-md border border-white/20 flex items-center justify-center text-white active:scale-90 transition-all shadow-xl z-20"
           >
             <LuChevronLeft size={24} />
           </button>
@@ -120,7 +123,7 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
               e.stopPropagation();
               goNext();
             }}
-            className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/80 border border-white/20 flex items-center justify-center text-white active:scale-90 transition-transform shadow-xl z-20"
+            className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/50 backdrop-blur-md border border-white/20 flex items-center justify-center text-white active:scale-90 transition-all shadow-xl z-20"
           >
             <LuChevronRight size={24} />
           </button>
@@ -128,15 +131,15 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
       )}
 
       <div
-        className="w-full pb-6 pt-2 flex justify-center gap-2 z-20"
+        className="w-full pb-6 pt-2 flex justify-center gap-1.5 z-20"
         onClick={(e) => e.stopPropagation()}
       >
         {images.length > 1 &&
           images.map((_, i) => (
             <div
               key={`fs-dot-${i}`}
-              className={`h-2 rounded-full transition-all ${
-                i === index ? "w-6 bg-white" : "w-2 bg-white/40"
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                i === index ? "w-6 bg-white" : "w-1.5 bg-white/30"
               }`}
             />
           ))}
@@ -156,20 +159,21 @@ const InstallmentDetailModal = ({ car, onClose }) => {
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [showGallery, setShowGallery] = useState(false);
+  const [currency, setCurrency] = useState("USD"); // "USD" yoki "UZS"
 
   // Dynamic Kalkulyator Statelari
-  const minDown = Number(car?.minDownPayment || 0);
-  const total = Number(car?.totalPrice || car?.price || 0);
+  const minDownUSD = Number(car?.minDownPayment || 0);
+  const totalUSD = Number(car?.totalPrice || car?.price || 0);
   const minMonths = Number(car?.minPeriod || 6);
   const maxMonths = Number(car?.maxPeriod || 60);
   const interestRate = Number(car?.annualInterest || 0);
 
-  const [downPayment, setDownPayment] = useState(minDown);
+  const [downPaymentUSD, setDownPaymentUSD] = useState(minDownUSD);
   const [months, setMonths] = useState(maxMonths);
 
   useEffect(() => {
     if (car) {
-      setDownPayment(Number(car.minDownPayment || 0));
+      setDownPaymentUSD(Number(car.minDownPayment || 0));
       setMonths(Number(car.maxPeriod || 60));
     }
   }, [car]);
@@ -197,33 +201,44 @@ const InstallmentDetailModal = ({ car, onClose }) => {
     else if (info.offset.x > threshold) goPrev();
   };
 
-  // Dinamik oylik to'lovni hisoblash
-  const calculateMonthly = () => {
-    const remaining = total - downPayment;
+  // Oylik to'lov hisoblash
+  const calculateMonthlyUSD = () => {
+    const remaining = totalUSD - downPaymentUSD;
     if (remaining <= 0) return 0;
     const totalInterest = remaining * (interestRate / 100) * (months / 12);
     return Math.round((remaining + totalInterest) / months);
   };
 
-  const handleDownPaymentChange = (val) => {
-    const num = Number(val);
-    if (num < minDown) setDownPayment(minDown);
-    else if (num > total) setDownPayment(total);
-    else setDownPayment(num);
+  const handleDownPaymentInputChange = (val) => {
+    let num = Number(val.replace(/\D/g, ""));
+    if (currency === "UZS") {
+      num = Math.round(num / USD_TO_UZS);
+    }
+    if (num < minDownUSD) setDownPaymentUSD(minDownUSD);
+    else if (num > totalUSD) setDownPaymentUSD(totalUSD);
+    else setDownPaymentUSD(num);
+  };
+
+  // Narx formatlash funksiyasi
+  const formatPrice = (usdValue) => {
+    if (currency === "UZS") {
+      return `${(usdValue * USD_TO_UZS).toLocaleString()} so'm`;
+    }
+    return `$${usdValue.toLocaleString()}`;
   };
 
   return (
     <AnimatePresence>
       <motion.div
-        className="fixed inset-0 z-50 bg-[#f8fafc] w-full h-full overflow-y-auto"
+        className="fixed inset-0 z-50 bg-[#F8FAFC] w-full h-full overflow-y-auto"
         initial={{ opacity: 0, y: "100%" }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: "100%" }}
-        transition={{ type: "spring", damping: 25, stiffness: 200 }}
+        transition={{ type: "spring", damping: 28, stiffness: 220 }}
       >
-        <div className="w-full min-h-full flex flex-col relative pb-10">
+        <div className="w-full min-h-full flex flex-col relative pb-12">
           {/* RASMLAR SLAYDERI */}
-          <div className="relative w-full h-[36vh] bg-slate-900 shrink-0 overflow-hidden">
+          <div className="relative w-full h-[38vh] bg-slate-950 shrink-0 overflow-hidden">
             {images.length > 0 ? (
               <motion.div
                 key={`main-img-${activeIndex}`}
@@ -245,20 +260,20 @@ const InstallmentDetailModal = ({ car, onClose }) => {
                 />
               </motion.div>
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">
+              <div className="w-full h-full flex items-center justify-center text-slate-500 text-xs font-medium">
                 Rasm mavjud emas
               </div>
             )}
 
-            <div className="absolute top-0 left-0 right-0 h-20 bg-gradient-to-b from-black/60 to-transparent pointer-events-none z-10" />
+            <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-b from-black/70 via-black/20 to-transparent pointer-events-none z-10" />
 
             {/* CHIQISH TUGMASI */}
             <button
               type="button"
               onClick={onClose}
-              className="absolute top-4 left-4 w-11 h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xl active:scale-90 transition-transform z-20"
+              className="absolute top-4 left-4 w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xl active:scale-90 transition-all z-20"
             >
-              <LuX size={22} />
+              <LuX size={20} />
             </button>
 
             {/* FULLSCREEN TUGMASI */}
@@ -266,27 +281,27 @@ const InstallmentDetailModal = ({ car, onClose }) => {
               <button
                 type="button"
                 onClick={() => setShowGallery(true)}
-                className="absolute top-4 right-4 w-11 h-11 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xl active:scale-90 transition-transform z-20"
+                className="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/40 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xl active:scale-90 transition-all z-20"
               >
-                <LuExpand size={19} />
+                <LuExpand size={18} />
               </button>
             )}
 
             {/* INDIKATORLAR */}
             {images.length > 1 && (
-              <div className="absolute bottom-4 right-4 px-3 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[11px] font-semibold border border-white/10 z-10">
+              <div className="absolute bottom-6 right-4 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[11px] font-semibold border border-white/10 z-10">
                 {activeIndex + 1} / {images.length}
               </div>
             )}
 
             {images.length > 1 && (
-              <div className="absolute bottom-4 left-4 flex gap-1.5 z-10">
+              <div className="absolute bottom-6 left-4 flex gap-1.5 z-10">
                 {images.map((_, i) => (
                   <button
                     key={`dot-${i}`}
                     onClick={() => setActiveIndex(i)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      i === activeIndex ? "w-5 bg-white" : "w-1.5 bg-white/50"
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      i === activeIndex ? "w-5 bg-white" : "w-1.5 bg-white/40"
                     }`}
                   />
                 ))}
@@ -295,33 +310,48 @@ const InstallmentDetailModal = ({ car, onClose }) => {
           </div>
 
           {/* ASOSIY MA'LUMOT BO'LIMI */}
-          <div className="px-4 pt-5 bg-[#f8fafc] rounded-t-3xl relative z-10 -mt-4 flex-1">
+          <div className="px-4 pt-6 bg-[#F8FAFC] rounded-t-3xl relative z-10 -mt-5 flex-1">
             <div className="flex items-start justify-between gap-3 mb-1">
-              <h2 className="text-2xl font-extrabold text-slate-900 leading-tight">
+              <h2 className="text-2xl font-black text-slate-900 tracking-tight leading-snug">
                 {car.name || "Avtomobil"}
               </h2>
             </div>
+
             {car.listingId && (
-              <div className="text-[11px] text-slate-400 font-mono mb-1">
-                {car.listingId}
+              <div className="text-[11px] text-slate-400 font-mono tracking-wider mb-2">
+                ID: {car.listingId}
               </div>
             )}
-            <div className="text-blue-600 font-black text-3xl mb-4">
-              ${total.toLocaleString()}
+
+            {/* NARX VA VALYUTA TOGGLE */}
+            <div className="flex items-center justify-between mb-5">
+              <div className="text-blue-600 font-black text-3xl tracking-tight">
+                {formatPrice(totalUSD)}
+              </div>
+
+              <button
+                onClick={() =>
+                  setCurrency((prev) => (prev === "USD" ? "UZS" : "USD"))
+                }
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200/60 text-blue-600 text-xs font-bold active:scale-95 transition-all shadow-sm"
+              >
+                <LuArrowUpDown size={14} />
+                <span>{currency === "USD" ? "USD ($)" : "UZS (so'm)"}</span>
+              </button>
             </div>
 
             {/* INSTAGRAM VA YOUTUBE TUGMALARI */}
             {(instagramUrl || youtubeUrl) && (
-              <div className="flex gap-2 mb-5">
+              <div className="flex gap-2.5 mb-6">
                 {instagramUrl && (
                   <a
                     href={instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 text-white text-xs font-semibold active:scale-95 transition-transform shadow-md cursor-pointer"
+                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600 text-white text-xs font-bold active:scale-95 transition-transform shadow-md"
                   >
-                    <FaInstagram size={18} /> Instagram
+                    <FaInstagram size={17} /> Instagram
                   </a>
                 )}
                 {youtubeUrl && (
@@ -330,61 +360,77 @@ const InstallmentDetailModal = ({ car, onClose }) => {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-2xl bg-red-600 text-white text-xs font-semibold active:scale-95 transition-transform shadow-md cursor-pointer"
+                    className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-600 text-white text-xs font-bold active:scale-95 transition-transform shadow-md"
                   >
-                    <FaYoutube size={18} /> Youtube
+                    <FaYoutube size={17} /> Youtube
                   </a>
                 )}
               </div>
             )}
 
             {/* NASIYA SAVDO KALKULYATORI */}
-            <div className="mb-6 bg-slate-900 text-white p-4.5 rounded-3xl shadow-xl space-y-4 border border-slate-800">
-              <div className="flex items-center gap-2 text-blue-400 font-extrabold text-sm uppercase tracking-wide">
-                <LuCalculator size={18} /> Nasiya Kalkulyatori
+            <div className="mb-6 bg-[#0f172a] text-white p-5 rounded-3xl shadow-xl shadow-slate-900/10 space-y-5 border border-slate-800 relative overflow-hidden">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-blue-400 font-bold text-xs uppercase tracking-wider">
+                  <LuCalculator size={17} /> Nasiya Kalkulyatori
+                </div>
+                <span className="text-[10px] text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-700">
+                  {interestRate}% yillik
+                </span>
               </div>
 
               {/* Boshlang'ich to'lov slider va input */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="text-slate-400 font-medium">
                     Boshlang'ich to'lov:
                   </span>
-                  <div className="flex items-center gap-1 font-black text-blue-400 text-sm bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
-                    $
+                  <div className="flex items-center gap-1 font-black text-blue-400 text-sm bg-slate-800/90 px-3 py-1 rounded-xl border border-slate-700">
                     <input
-                      type="number"
-                      value={downPayment}
-                      onChange={(e) => handleDownPaymentChange(e.target.value)}
-                      className="bg-transparent text-right w-20 outline-none text-blue-400"
+                      type="text"
+                      value={
+                        currency === "UZS"
+                          ? (downPaymentUSD * USD_TO_UZS).toLocaleString()
+                          : downPaymentUSD.toLocaleString()
+                      }
+                      onChange={(e) =>
+                        handleDownPaymentInputChange(e.target.value)
+                      }
+                      className="bg-transparent text-right outline-none text-blue-400 w-28 font-bold"
                     />
+                    <span className="text-xs text-slate-400 font-medium">
+                      {currency === "UZS" ? "so'm" : "$"}
+                    </span>
                   </div>
                 </div>
+
                 <input
                   type="range"
-                  min={minDown}
-                  max={total}
+                  min={minDownUSD}
+                  max={totalUSD}
                   step={100}
-                  value={downPayment}
-                  onChange={(e) => setDownPayment(Number(e.target.value))}
+                  value={downPaymentUSD}
+                  onChange={(e) => setDownPaymentUSD(Number(e.target.value))}
                   className="w-full accent-blue-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
                 />
-                <div className="flex justify-between text-[10px] text-slate-500 font-medium">
-                  <span>Min: ${minDown.toLocaleString()}</span>
-                  <span>Max: ${total.toLocaleString()}</span>
+
+                <div className="flex justify-between text-[10px] text-slate-400 font-medium">
+                  <span>Min: {formatPrice(minDownUSD)}</span>
+                  <span>Max: {formatPrice(totalUSD)}</span>
                 </div>
               </div>
 
               {/* To'lov muddati (Oy) */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="text-slate-400 font-medium">
                     To'lov muddati:
                   </span>
-                  <span className="font-black text-blue-400 text-sm bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
+                  <span className="font-black text-blue-400 text-sm bg-slate-800/90 px-3 py-1 rounded-xl border border-slate-700">
                     {months} oy
                   </span>
                 </div>
+
                 <input
                   type="range"
                   min={minMonths}
@@ -394,19 +440,20 @@ const InstallmentDetailModal = ({ car, onClose }) => {
                   onChange={(e) => setMonths(Number(e.target.value))}
                   className="w-full accent-blue-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg"
                 />
-                <div className="flex justify-between text-[10px] text-slate-500 font-medium">
+
+                <div className="flex justify-between text-[10px] text-slate-400 font-medium">
                   <span>Min: {minMonths} oy</span>
                   <span>Max: {maxMonths} oy</span>
                 </div>
               </div>
 
               {/* Oylik to'lov natijasi */}
-              <div className="bg-slate-800/90 p-3.5 rounded-2xl flex justify-between items-center border border-slate-700">
+              <div className="bg-gradient-to-r from-slate-800 to-slate-800/80 p-4 rounded-2xl flex justify-between items-center border border-slate-700/80 shadow-inner">
                 <span className="text-xs text-slate-300 font-semibold">
                   Oylik to'lov:
                 </span>
                 <span className="text-xl font-black text-emerald-400">
-                  ${calculateMonthly().toLocaleString()}{" "}
+                  {formatPrice(calculateMonthlyUSD())}{" "}
                   <span className="text-xs text-slate-400 font-normal">
                     /oy
                   </span>
@@ -415,10 +462,10 @@ const InstallmentDetailModal = ({ car, onClose }) => {
             </div>
 
             {/* TEXNIK XUSUSIYATLAR */}
-            <div className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">
+            <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">
               Xususiyatlari
             </div>
-            <div className="grid grid-cols-2 gap-2.5 mb-5">
+            <div className="grid grid-cols-2 gap-2.5 mb-6">
               <StatChip icon={LuCalendar} label="Yili" value={car.year} />
               <StatChip
                 icon={LuGauge}
@@ -441,31 +488,31 @@ const InstallmentDetailModal = ({ car, onClose }) => {
             </div>
 
             {/* JOY VA SANA */}
-            <div className="flex items-center justify-between text-sm text-slate-500 mb-5 px-1">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-500 mb-6 px-1">
               <div className="flex items-center gap-1.5">
-                <LuMapPin size={16} className="text-slate-400" />
+                <LuMapPin size={15} className="text-slate-400" />
                 <span>{car.location || "O'zbekiston"}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <LuCalendar size={16} className="text-slate-400" />
+                <LuCalendar size={15} className="text-slate-400" />
                 <span>{car.date || "Bugun"}</span>
               </div>
             </div>
 
             {/* TAVSIF */}
             {car.description && (
-              <div className="mb-5">
-                <div className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">
+              <div className="mb-6">
+                <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">
                   Tavsif
                 </div>
-                <p className="text-sm text-slate-700 leading-relaxed bg-white p-3.5 rounded-2xl border border-slate-100 shadow-sm">
+                <p className="text-sm text-slate-700 leading-relaxed bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
                   {car.description}
                 </p>
               </div>
             )}
 
             {/* QO'SHIMCHA MAYDONLAR */}
-            <div className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-2">
+            <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">
               Qo'shimcha
             </div>
             <div className="grid grid-cols-2 gap-2.5">
