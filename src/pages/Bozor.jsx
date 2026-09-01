@@ -6,6 +6,8 @@ import SearchModal from "./SearchModal";
 import FilterModal from "./FilterModal";
 import { LuRefreshCw } from "react-icons/lu";
 import { useCars } from "./UseCars";
+import { NavLink } from "react-router-dom";
+import { IoIosArrowBack } from "react-icons/io";
 
 const Bozor = () => {
   const { cars, loading, refreshing, refresh } = useCars();
@@ -21,7 +23,16 @@ const Bozor = () => {
 
   return (
     <div>
-      <Navbar />
+      {/* <Navbar /> */}
+      <div className="flex w-full left-0 justify-between items-center border-b bg-[#f8fafc] border-slate-200 sticky top-0 z-40">
+        <NavLink
+          to="/"
+          className="flex justify-center font-bold py-3.5 items-center w-25"
+        >
+          <IoIosArrowBack size={30} />
+          Orqaga
+        </NavLink>
+      </div>
 
       <SearchBar
         onOpenSearch={() => setIsSearchOpen(true)}
