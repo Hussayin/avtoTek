@@ -35,7 +35,7 @@ const InstallmentPage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24 p-3">
+    <div className="min-h-screen bg-slate-50 pb-24 pt-0 p-3">
       <div className="flex w-full left-0 justify-between items-center border-b bg-[#f8fafc] border-slate-200 sticky top-0 z-40">
         <NavLink
           to="/"
