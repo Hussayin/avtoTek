@@ -5,6 +5,8 @@ import { getTelegramUser } from "../services/telegram";
 import { checkUserApproval } from "../services/auctionService";
 import AuctionCard from "../components/AuctionCard";
 import AuctionDetailModal from "../components/AuctionDetailModal";
+import { NavLink } from "react-router-dom";
+import { IoIosArrowBack } from "react-icons/io";
 
 const AuctionPage = () => {
   const [auctions, setAuctions] = useState([]);
@@ -61,6 +63,15 @@ const AuctionPage = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24 p-3">
+      <div className="flex w-full left-0 justify-between items-center border-b bg-[#f8fafc] border-slate-200 sticky top-0 z-40">
+        <NavLink
+          to="/"
+          className="flex justify-start font-bold py-3 items-center w-25"
+        >
+          <IoIosArrowBack size={30} />
+          Orqaga
+        </NavLink>
+      </div>
       <div className="mb-5">
         <h1 className="text-2xl font-black text-slate-900">Auksionlar</h1>
         <p className="text-xs text-slate-500 mt-0.5">

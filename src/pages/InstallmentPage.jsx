@@ -3,6 +3,8 @@ import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../firebaseConfig";
 import InstallmentCard from "./InstallmentCard";
 import InstallmentDetailModal from "./InstallmentDetailModal";
+import { NavLink } from "react-router-dom";
+import { IoIosArrowBack } from "react-icons/io";
 
 const InstallmentPage = () => {
   const [cars, setCars] = useState([]);
@@ -34,6 +36,15 @@ const InstallmentPage = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24 p-3">
+      <div className="flex w-full left-0 justify-between items-center border-b bg-[#f8fafc] border-slate-200 sticky top-0 z-40">
+        <NavLink
+          to="/"
+          className="flex justify-start font-bold py-3 items-center w-25"
+        >
+          <IoIosArrowBack size={30} />
+          Orqaga
+        </NavLink>
+      </div>
       <div className="mb-5">
         <h1 className="text-2xl font-black text-slate-900">Nasiya Savdo</h1>
         <p className="text-xs text-slate-500 mt-0.5">
