@@ -5,6 +5,7 @@ import Navbar from "../comps/Navbar";
 import CarCard from "./CarCard";
 import { useCars } from "./UseCars";
 import { getLikedIds, subscribeToLikeChanges } from "./Likes";
+import BottomNav from "./BottomNav";
 
 const LikedProduct = () => {
   const { cars, loading } = useCars();
@@ -56,6 +57,8 @@ const LikedProduct = () => {
           </div>
         )}
       </div>
+      {/* Pastki Navigatsiya Menyusi */}
+      <BottomNav />
     </div>
   );
 };

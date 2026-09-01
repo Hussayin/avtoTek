@@ -17,6 +17,7 @@ import {
 import { IoAlertCircleOutline } from "react-icons/io5";
 import { IoIosArrowBack } from "react-icons/io";
 import { NavLink } from "react-router-dom";
+import BottomNav from "./BottomNav";
 
 // TELEGRAM BOT SOZLAMALARI
 // O'zingizning Bot Token va Chat ID'ingizni shu yerga kiriting:
@@ -485,6 +486,8 @@ ${formData.description || "Izoh yo'q"}
           )}
         </button>
       </form>
+      {/* Pastki Navigatsiya Menyusi */}
+      <BottomNav />
     </motion.div>
   );
 };

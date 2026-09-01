@@ -8,6 +8,7 @@ import { LuRefreshCw } from "react-icons/lu";
 import { useCars } from "./UseCars";
 import { NavLink } from "react-router-dom";
 import { IoIosArrowBack } from "react-icons/io";
+import BottomNav from "./BottomNav";
 
 const Bozor = () => {
   const { cars, loading, refreshing, refresh } = useCars();
@@ -95,6 +96,8 @@ const Bozor = () => {
         onClose={() => setIsFilterOpen(false)}
         cars={marketCars}
       />
+      {/* Pastki Navigatsiya Menyusi */}
+      <BottomNav />
     </div>
   );
 };
