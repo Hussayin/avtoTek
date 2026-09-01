@@ -1,9 +1,9 @@
 import { Telegraf } from "telegraf";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
+import http from "http";
 
 // Firebase Admin SDK ni xavfsiz konfiguratsiya qilish
-// Render yoki lokal muhitdagi environment variable orqali o'qiydi
 const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT
   ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
   : null;
@@ -181,6 +181,17 @@ bot.on(["message", "channel_post", "edited_channel_post"], async (ctx) => {
     console.error("❌ Firestore-ga yozishda xato:", error);
   }
 });
+
+// Render uchun soxta HTTP server (Port o'chib qolmasligi uchun)
+const PORT = process.env.PORT || 10000;
+http
+  .createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "text/plain" });
+    res.end("AvtoTek Bot active!");
+  })
+  .listen(PORT, () => {
+    console.log(`🌐 Dummy HTTP server ${PORT}-portda ishlamoqda...`);
+  });
 
 // BOTNI ISHGA TUSHIRISH
 bot.launch();
