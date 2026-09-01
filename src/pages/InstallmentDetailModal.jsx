@@ -61,14 +61,14 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-xl flex flex-col justify-between"
+      className="fixed inset-0 z-[100000000000] bg-black/95 backdrop-blur-xl flex flex-col justify-between"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
     >
       <div
-        className="w-full p-4 flex justify-between items-center z-20 bg-gradient-to-b from-black/80 to-transparent"
+        className="w-full p-4 flex justify-between items-center z-[1000000000000] bg-gradient-to-b from-black/80 to-transparent"
         onClick={(e) => e.stopPropagation()}
       >
         {images.length > 1 ? (
@@ -295,7 +295,7 @@ const InstallmentDetailModal = ({ car, onClose }) => {
             )}
 
             {images.length > 1 && (
-              <div className="absolute bottom-6 left-4 flex gap-1.5 z-10">
+              <div className="absolute bottom-6 left-4 flex gap-1.5 z-10000000">
                 {images.map((_, i) => (
                   <button
                     key={`dot-${i}`}
@@ -501,7 +501,7 @@ const InstallmentDetailModal = ({ car, onClose }) => {
 
             {/* TAVSIF */}
             {car.description && (
-              <div className="mb-6">
+              <div className="mb-20">
                 <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">
                   Tavsif
                 </div>
@@ -511,7 +511,7 @@ const InstallmentDetailModal = ({ car, onClose }) => {
               </div>
             )}
 
-            {/* QO'SHIMCHA MAYDONLAR */}
+            {/* QO'SHIMCHA MAYDONLAR
             <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">
               Qo'shimcha
             </div>
@@ -523,7 +523,7 @@ const InstallmentDetailModal = ({ car, onClose }) => {
                   value={car[field.key]}
                 />
               ))}
-            </div>
+            </div> */}
           </div>
         </div>
 

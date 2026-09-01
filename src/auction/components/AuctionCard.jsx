@@ -30,7 +30,7 @@ const AuctionCard = ({ item, onClick }) => {
         </span>
       </div>
 
-      <div className="p-3 flex-1 flex flex-col justify-between space-y-1.5">
+      <div className="p-2 flex-1 flex flex-col justify-between ">
         <div>
           <h3 className="font-bold text-slate-800 text-sm truncate">
             {item.title || item.name || "Nomsiz e'lon"}

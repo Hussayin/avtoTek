@@ -60,7 +60,7 @@ const AuctionPage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24 p-4">
+    <div className="min-h-screen bg-slate-50 pb-24 p-3">
       <div className="mb-5">
         <h1 className="text-2xl font-black text-slate-900">Auksionlar</h1>
         <p className="text-xs text-slate-500 mt-0.5">
@@ -69,7 +69,7 @@ const AuctionPage = () => {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2">
           {[1, 2].map((n) => (
             <div
               key={n}
@@ -78,7 +78,7 @@ const AuctionPage = () => {
           ))}
         </div>
       ) : auctions && auctions.length > 0 ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2">
           {auctions.map((auction) => (
             <AuctionCard
               key={auction.id || auction.messageId}
