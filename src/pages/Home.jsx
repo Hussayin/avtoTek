@@ -7,6 +7,7 @@ import SearchModal from "./SearchModal";
 import FilterModal from "./FilterModal";
 import { LuRefreshCw } from "react-icons/lu";
 import { useCars } from "./UseCars";
+import BottomNav from "./BottomNav";
 
 function parseListingDate(car) {
   if (!car) return null;
@@ -134,6 +135,9 @@ const Home = () => {
         onClose={() => setIsFilterOpen(false)}
         cars={marketCars}
       />
+
+      {/* Pastki Navigatsiya Menyusi */}
+      <BottomNav />
     </div>
   );
 };

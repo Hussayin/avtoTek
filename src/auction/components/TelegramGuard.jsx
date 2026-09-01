@@ -1,6 +1,9 @@
 import React from "react";
 import { FaPaperPlane, FaShieldAlt } from "react-icons/fa";
 import { isTelegramWebApp } from "../services/telegram";
+import BottomNav from "../../pages/BottomNav";
+import { NavLink } from "react-router-dom";
+import { IoIosArrowBack } from "react-icons/io";
 
 const TelegramGuard = ({ children, botUrl = "https://t.me/Avtotekuzbot" }) => {
   // Agar Telegram Mini App ichidan ochilgan bo'lsa, kontentni ko'rsatamiz
@@ -11,6 +14,15 @@ const TelegramGuard = ({ children, botUrl = "https://t.me/Avtotekuzbot" }) => {
   // Brauzer orqali kirgan bo'lsa, blokirovka va yo'naltirish oynasi
   return (
     <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+      <div className="flex w-full left-0 justify-between items-center border-b bg-[#f8fafc] border-slate-200 absolute top-0 z-40">
+        <NavLink
+          to="/"
+          className="flex justify-start font-bold py-3 items-center w-25"
+        >
+          <IoIosArrowBack size={30} />
+          Orqaga
+        </NavLink>
+      </div>
       <div className="bg-slate-800 border border-slate-700/60 rounded-3xl p-6 text-center max-w-xs w-full shadow-2xl space-y-4">
         <div className="w-16 h-16 bg-blue-500/10 text-blue-400 rounded-2xl flex items-center justify-center mx-auto border border-blue-500/20">
           <FaShieldAlt size={32} />
@@ -35,6 +47,8 @@ const TelegramGuard = ({ children, botUrl = "https://t.me/Avtotekuzbot" }) => {
           <FaPaperPlane size={14} /> Telegram Botga o'tish
         </a>
       </div>
+      {/* Pastki Navigatsiya Menyusi */}
+      <BottomNav />
     </div>
   );
 };

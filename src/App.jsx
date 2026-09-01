@@ -64,7 +64,7 @@ const App = () => {
       </Routes>
 
       {/* Pastki Navigatsiya Menyusi */}
-      <BottomNav />
+      {/* <BottomNav /> */}
     </div>
   );
 };
