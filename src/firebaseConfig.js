@@ -2,12 +2,12 @@ import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBC-5cyQh72SBqf4gquzp6QGDkW5_nIXI0",
-  authDomain: "avtotek-v2.firebaseapp.com",
-  projectId: "avtotek-v2",
-  storageBucket: "avtotek-v2.firebasestorage.app",
-  messagingSenderId: "732322871794",
-  appId: "1:732322871794:web:e7c3738ce0ef6615b6536b",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
 const app = initializeApp(firebaseConfig);

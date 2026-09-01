@@ -1,11 +1,18 @@
 import axios from "axios";
 
-const BOT_TOKEN = "8911264991:AAFCfdZdZmZPsLx_oNpfsxC4bKqoeX2IdDA";
+// Token va Mini App linki .env faylidan olinadi
+const BOT_TOKEN = import.meta.env.VITE_TELEGRAM_BOT_TOKEN;
+const MINI_APP_URL =
+  import.meta.env.VITE_MINI_APP_URL || "https://t.me/Avtotekuzbot/app";
 const CHANNEL_ID = "@AvtoTekAuksiyon";
-const MINI_APP_URL = "https://t.me/Avtotekuzbot/app"; // Telegram botingiz Mini App linki
 
 // Kanalga yangi auksion xabarini yuborish
 export const postAuctionToChannel = async (auction) => {
+  if (!BOT_TOKEN) {
+    console.error("❌ VITE_TELEGRAM_BOT_TOKEN .env faylida topilmadi!");
+    return;
+  }
+
   const { title, startingPrice, bidStep, endTime, images } = auction;
 
   const caption = `🔥 **YANGI AUKSION BOSHLANDI!**

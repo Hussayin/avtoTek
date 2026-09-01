@@ -1,7 +1,9 @@
 import axios from "axios";
 
-const BOT_TOKEN = "8911264991:AAFCfdZdZmZPsLx_oNpfsxC4bKqoeX2IdDA";
-const WEB_APP_URL = "https://avtotek.netlify.app";
+// Token va URL loyihadagi .env faylidan olinadi
+const BOT_TOKEN = import.meta.env.VITE_TELEGRAM_BOT_TOKEN;
+const WEB_APP_URL =
+  import.meta.env.VITE_WEB_APP_URL || "https://avtotek.netlify.app";
 const DELAY_BETWEEN_MESSAGES = 150; // Telegram limitidan oshib ketmaslik uchun 150ms
 
 function sleep(ms) {
@@ -11,6 +13,11 @@ function sleep(ms) {
 export async function sendBroadcast(users, messageText, imageUrl, onProgress) {
   let successCount = 0;
   let failCount = 0;
+
+  if (!BOT_TOKEN) {
+    console.error("❌ VITE_TELEGRAM_BOT_TOKEN .env faylida topilmadi!");
+    return { successCount: 0, failCount: users.length };
+  }
 
   const cleanUrl = typeof imageUrl === "string" ? imageUrl.trim() : "";
   const isValidImageUrl =
