@@ -20,7 +20,7 @@ const PriceTag = ({ usd, size = "sm", className = "" }) => {
         ${priceUsd.toLocaleString()}
       </span>
       <span className={`text-slate-400 font-medium ${s.uzs}`}>
-        ≈ {formatUZS(priceUsd)}
+        {formatUZS(priceUsd)}
       </span>
     </div>
   );

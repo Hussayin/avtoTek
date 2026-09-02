@@ -14,6 +14,47 @@ const AuctionCard = ({ item, onClick }) => {
   const displayPrice =
     item.currentPrice || item.startingPrice || item.price || 0;
 
+  // =========================================================
+  // AUKSION TUGASH SANI VA SOATINI FORMATLASH
+  // =========================================================
+  const formatEndDate = (rawDate) => {
+    if (!rawDate) return "Noma'lum";
+
+    let dateObj = null;
+
+    // 1. Firestore Timestamp bo'lsa
+    if (typeof rawDate?.toDate === "function") {
+      dateObj = rawDate.toDate();
+    }
+    // 2. { seconds: ... } shaklidagi Timestamp bo'lsa
+    else if (rawDate?.seconds) {
+      dateObj = new Date(rawDate.seconds * 1000);
+    }
+    // 3. ISO String yoki millisekund raqam bo'lsa
+    else {
+      dateObj = new Date(rawDate);
+    }
+
+    if (!dateObj || isNaN(dateObj.getTime())) {
+      return String(rawDate);
+    }
+
+    // Kun.Oylar va Soat:Daqiqa formatida (Masalan: 12.09.2026 18:30)
+    const day = String(dateObj.getDate()).padStart(2, "0");
+    const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const year = dateObj.getFullYear();
+
+    const hours = String(dateObj.getHours()).padStart(2, "0");
+    const minutes = String(dateObj.getMinutes()).padStart(2, "0");
+
+    return `${day}.${month}.${year} ${hours}:${minutes}`;
+  };
+
+  // endTime, auctionEnd yoki endDate dagi tugash vaqtini olamiz
+  const endDateTime = formatEndDate(
+    item.endTime || item.auctionEnd || item.endDate
+  );
+
   return (
     <div
       onClick={onClick}
@@ -39,7 +80,7 @@ const AuctionCard = ({ item, onClick }) => {
             <PriceTag usd={displayPrice} size="sm" />
           </div>
           <div className="text-[11px] text-slate-400 font-medium">
-            {item.year || "2025"}-yil •{" "}
+            {item.year || "-"}-yil •{" "}
             {item.mileage ? `${item.mileage.toLocaleString()} km` : "0 km"}
           </div>
         </div>
@@ -49,9 +90,8 @@ const AuctionCard = ({ item, onClick }) => {
             <FaMapMarkerAlt className="text-slate-300" />{" "}
             {item.location || "Toshkent"}
           </span>
-          <span className="flex items-center gap-1">
-            <FaCalendarAlt className="text-slate-300" />{" "}
-            {item.date || "2026-08-24"}
+          <span className="flex items-center gap-1 font-semibold text-slate-500">
+            <FaCalendarAlt className="text-indigo-500" /> {endDateTime}
           </span>
         </div>
 
