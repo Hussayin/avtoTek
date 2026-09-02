@@ -154,9 +154,24 @@ bot.on(["message", "channel_post", "edited_channel_post"], async (ctx) => {
     const post = ctx.channelPost || ctx.editedChannelPost || ctx.message;
     const text = post.text || post.caption || "";
 
+    // Text mavjud emasligini tekshirish
+    if (!text || !text.trim()) return;
+
     const carData = parseCarPost(text, post.message_id);
 
-    if (!carData) return;
+    // Baza uchun validatsiya: Nomi va Narxlaridan biri ham bo'lmasa o'tkazib yuboriladi
+    if (
+      !carData ||
+      (!carData.name &&
+        !carData.price &&
+        !carData.startingPrice &&
+        !carData.totalPrice)
+    ) {
+      console.log(
+        `⚠️ Bo'sh yoki avto ma'lumotiga ega bo'lmagan post e'tiborsiz qoldirildi (ID: ${post.message_id})`
+      );
+      return;
+    }
 
     if (carData.isAuction) {
       await db

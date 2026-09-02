@@ -17,9 +17,14 @@ const Bozor = () => {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Faqat auksion bo'lmagan (oddiy sotiladigan) mashinalarni ajratib olish
+  // Auksion bo'lmagan VA nomi hamda narxi mavjud bo'lgan to'g'ri e'lonlarni saralab olish
   const marketCars = cars.filter(
-    (car) => !car.isAuction && car.type !== "auction"
+    (car) =>
+      !car.isAuction &&
+      car.type !== "auction" &&
+      car.name &&
+      car.name.trim() !== "" &&
+      (car.price > 0 || car.totalPrice > 0)
   );
 
   return (
@@ -73,7 +78,7 @@ const Bozor = () => {
         ) : marketCars.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
             {marketCars.map((car) => (
-              <CarCard key={car.id} car={car} />
+              <CarCard key={car.id || car.carId || Math.random()} car={car} />
             ))}
           </div>
         ) : (
