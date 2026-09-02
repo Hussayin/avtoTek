@@ -9,6 +9,18 @@ import PriceTag from "../comps/PriceTag";
 
 const CarCard = ({ car }) => {
   // =========================================================
+  // BO'SH YOKI YAROQSIZ OB'YEKTLARNI BLOKLASH
+  // =========================================================
+  const hasName = car?.name && String(car.name).trim() !== "";
+  const hasPrice =
+    Number(car?.price || car?.totalPrice || car?.startingPrice || 0) > 0;
+
+  // Agarda nomi ham, narxi ham bo'lmasa kartochka umuman chizilmaydi
+  if (!car || (!hasName && !hasPrice)) {
+    return null;
+  }
+
+  // =========================================================
   // LIKE
   // =========================================================
 

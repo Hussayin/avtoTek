@@ -48,6 +48,11 @@ const FilterModal = ({ isOpen, onClose, cars = [] }) => {
 
   // Filtrlash mantiqi (Nomi / ID / VIN + Narx + Yil + Probeg)
   const filteredCars = cars.filter((car) => {
+    // 0. Bo'sh hamda yaroqsiz bo'lgan ma'lumotlarni o'tkazib yuborish
+    const hasName = car.name && String(car.name).trim() !== "";
+    const hasPrice = Number(car.price || car.totalPrice || 0) > 0;
+    if (!hasName || !hasPrice) return false;
+
     // Auksion emas, faqat oddiy sotilayotgan bozor mashinalarini saralash
     if (car.isAuction || car.type === "auction") return false;
 
@@ -247,7 +252,7 @@ const FilterModal = ({ isOpen, onClose, cars = [] }) => {
           {filteredCars.length > 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 pb-10">
               {filteredCars.map((car) => (
-                <CarCard key={car.id} car={car} />
+                <CarCard key={car.id || car.carId || Math.random()} car={car} />
               ))}
             </div>
           ) : (
