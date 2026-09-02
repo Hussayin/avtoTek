@@ -359,7 +359,7 @@ const AuctionDetailModal = ({ auction, onClose, isApproved: propApproved }) => {
 
             {/* ASOSIY NARX VA UZS QIYMATI */}
             <div className="mb-3">
-              <div className="text-blue-600 font-black text-3xl leading-none">
+              <div className="text-red-600 font-black text-3xl leading-none">
                 ${currentPrice.toLocaleString()}
               </div>
               <div className="text-slate-400 font-bold text-xs mt-1">

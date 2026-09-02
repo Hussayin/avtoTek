@@ -39,16 +39,20 @@ const Navbar = () => {
         {/* Logo */}
         <div className="flex justify-center items-center gap-1.25">
           <Link to="/">
-            <img className="h-14.5" src={brendLogo} alt="Logo" />
+            <img
+              className="h-16"
+              src={`https://i.ibb.co/Pp6b96L/photo-1788322275890-0.webp`}
+              alt="Logo"
+            />
           </Link>
         </div>
 
         {/* text */}
         <div>
           <p className="text-center leading-3.5 text-[15px] font-bold">
-            Tekshirilgani, To'g'ri Tanlov <br />
+            Eng yaxshi narx va To'g'ri Tanlov <br />
             <span className="text-[9px] text-slate-500 font-medium">
-              Ishonchliy Bozor
+              Hamyonbob Bozor
             </span>
           </p>
         </div>

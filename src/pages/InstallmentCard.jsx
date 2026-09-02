@@ -39,7 +39,7 @@ const InstallmentCard = ({ item, onClick }) => {
               Rasm yo'q
             </div>
           )}
-          <span className="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">
+          <span className="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">
             Nasiya Savdo
           </span>
         </div>
@@ -68,14 +68,14 @@ const InstallmentCard = ({ item, onClick }) => {
 
           {/* Oylik to'lov — kartaning asosiy e'tibor markazi */}
           <div className="bg-blue-50 rounded-xl px-2.5 py-2 flex items-center justify-between border border-blue-100">
-            <span className="text-[10px] text-blue-700/70 font-bold uppercase tracking-wide">
+            <span className="text-[10px] text-red-700/70 font-bold uppercase tracking-wide">
               ({item.maxPeriod || "?"} oy)
             </span>
             <div className="text-right leading-tight">
-              <div className="text-[18px] font-black text-blue-600 leading-none">
+              <div className="text-[18px] font-black text-red-600 leading-none">
                 ${approxMonthly.toLocaleString()}
               </div>
-              <div className="text-[9px] text-blue-400 font-semibold mt-0.5">
+              <div className="text-[9px] text-red-400 font-semibold mt-0.5">
                 ≈ {formatUZS(approxMonthly)}
               </div>
             </div>
