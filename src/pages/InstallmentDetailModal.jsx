@@ -325,7 +325,7 @@ const InstallmentDetailModal = ({ car, onClose }) => {
 
             {/* NARX VA VALYUTA TOGGLE */}
             <div className="flex items-center justify-between mb-5">
-              <div className="text-red-600 font-black text-3xl tracking-tight">
+              <div className="text-blue-600 font-black text-3xl tracking-tight">
                 {formatPrice(totalUSD)}
               </div>
 
@@ -333,7 +333,7 @@ const InstallmentDetailModal = ({ car, onClose }) => {
                 onClick={() =>
                   setCurrency((prev) => (prev === "USD" ? "UZS" : "USD"))
                 }
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 border border-red-200/60 text-red-600 text-xs font-bold active:scale-95 transition-all shadow-sm"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200/60 text-blue-600 text-xs font-bold active:scale-95 transition-all shadow-sm"
               >
                 <LuArrowUpDown size={14} />
                 <span>{currency === "USD" ? "USD ($)" : "UZS (so'm)"}</span>
