@@ -40,8 +40,8 @@ const Navbar = () => {
         <div className="flex justify-center items-center gap-1.25">
           <Link to="/">
             <img
-              className="h-16"
-              src={`https://i.ibb.co/Pp6b96L/photo-1788322275890-0.webp`}
+              className="h-14"
+              src={`https://i.ibb.co/zTwN08dg/photo-1788427354737-0.webp`}
               alt="Logo"
             />
           </Link>
@@ -50,9 +50,9 @@ const Navbar = () => {
         {/* text */}
         <div>
           <p className="text-center leading-3.5 text-[15px] font-bold">
-            Eng yaxshi narx va To'g'ri Tanlov <br />
+            Tekshirilgani, To'g'ri Tanlov <br />
             <span className="text-[9px] text-slate-500 font-medium">
-              Hamyonbob Bozor
+              Ishonchliy Bozor
             </span>
           </p>
         </div>
