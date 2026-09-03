@@ -58,7 +58,7 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[100] bg-black flex flex-col justify-between"
+      className="fixed inset-0 z-[110] bg-black flex flex-col justify-between"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

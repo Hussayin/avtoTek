@@ -18,12 +18,6 @@ import { FaInstagram, FaYoutube } from "react-icons/fa";
 
 const USD_TO_UZS = 12700; // Valyuta kursi
 
-const FUTURE_FIELDS = [
-  { key: "bodyType", label: "Kuzov turi" },
-  { key: "certificateNo", label: "Sertifikat raqami" },
-  { key: "ownersCount", label: "Egasi soni" },
-];
-
 const StatChip = ({ icon: Icon, label, value }) => {
   const hasValue = value && value !== "" && value !== "-";
   return (
@@ -61,14 +55,14 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
 
   return (
     <motion.div
-      className="fixed inset-0 z-[100000000000] bg-black/95 backdrop-blur-xl flex flex-col justify-between"
+      className="fixed inset-0 z-[300] bg-black/95 backdrop-blur-xl flex flex-col justify-between"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
     >
       <div
-        className="w-full p-4 flex justify-between items-center z-[1000000000000] bg-gradient-to-b from-black/80 to-transparent"
+        className="w-full p-4 flex justify-between items-center z-[310] bg-gradient-to-b from-black/80 to-transparent"
         onClick={(e) => e.stopPropagation()}
       >
         {images.length > 1 ? (
@@ -80,6 +74,7 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
         )}
 
         <button
+          type="button"
           onClick={onClose}
           className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white active:scale-95 transition-all shadow-2xl"
         >
@@ -110,6 +105,7 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
       {images.length > 1 && (
         <>
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               goPrev();
@@ -119,6 +115,7 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
             <LuChevronLeft size={24} />
           </button>
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               goNext();
@@ -150,6 +147,8 @@ const FullscreenGallery = ({ images, startIndex, onClose }) => {
 
 /* 2. TO'LIQ EKRANLI NASIYA SAVDO DETAIL MODAL */
 const InstallmentDetailModal = ({ car, onClose }) => {
+  if (!car) return null;
+
   const images =
     car?.images && car.images.length > 0
       ? car.images
@@ -185,8 +184,6 @@ const InstallmentDetailModal = ({ car, onClose }) => {
       document.body.style.overflow = originalOverflow;
     };
   }, []);
-
-  if (!car) return null;
 
   const instagramUrl = car.instagram || car.Instagram || "";
   const youtubeUrl = car.youtube || car.Youtube || car.YouTube || "";
@@ -230,7 +227,7 @@ const InstallmentDetailModal = ({ car, onClose }) => {
   return (
     <AnimatePresence>
       <motion.div
-        className="fixed inset-0 z-50 bg-[#F8FAFC] w-full h-full overflow-y-auto"
+        className="fixed inset-0 z-[200] bg-[#F8FAFC] w-full h-full overflow-y-auto"
         initial={{ opacity: 0, y: "100%" }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: "100%" }}
@@ -295,9 +292,10 @@ const InstallmentDetailModal = ({ car, onClose }) => {
             )}
 
             {images.length > 1 && (
-              <div className="absolute bottom-6 left-4 flex gap-1.5 z-10000000">
+              <div className="absolute bottom-6 left-4 flex gap-1.5 z-20">
                 {images.map((_, i) => (
                   <button
+                    type="button"
                     key={`dot-${i}`}
                     onClick={() => setActiveIndex(i)}
                     className={`h-1.5 rounded-full transition-all duration-300 ${
@@ -330,6 +328,7 @@ const InstallmentDetailModal = ({ car, onClose }) => {
               </div>
 
               <button
+                type="button"
                 onClick={() =>
                   setCurrency((prev) => (prev === "USD" ? "UZS" : "USD"))
                 }
@@ -510,20 +509,6 @@ const InstallmentDetailModal = ({ car, onClose }) => {
                 </p>
               </div>
             )}
-
-            {/* QO'SHIMCHA MAYDONLAR
-            <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-2.5">
-              Qo'shimcha
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              {FUTURE_FIELDS.map((field) => (
-                <StatChip
-                  key={`future-${field.key}`}
-                  label={field.label}
-                  value={car[field.key]}
-                />
-              ))}
-            </div> */}
           </div>
         </div>
 
