@@ -1,14 +1,32 @@
+import dotenv from "dotenv";
+import path from "path";
+import { fileURLToPath } from "url";
+import { readFileSync } from "fs";
 import { Telegraf } from "telegraf";
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 
-// Firebase Admin SDK-ni .env orqali xavfsiz ulash
-const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT
-  ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
-  : null;
+// ESM rejimi uchun yo'llarni aniqlash
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-if (!serviceAccount) {
-  console.error("❌ FIREBASE_SERVICE_ACCOUNT .env faylida topilmadi!");
+// Root papkadagi .env faylini yuklash
+dotenv.config({ path: path.resolve(__dirname, "../../.env") });
+
+// 1. FIREBASE ADMIN SDK ULANISHI (serviceAccountKey.json faylidan o'qish)
+let serviceAccount;
+
+try {
+  const serviceAccountPath = path.resolve(
+    __dirname,
+    "./serviceAccountKey.json"
+  );
+  serviceAccount = JSON.parse(readFileSync(serviceAccountPath, "utf8"));
+} catch (err) {
+  console.error(
+    "❌ serviceAccountKey.json faylini o'qishda xatolik:",
+    err.message
+  );
   process.exit(1);
 }
 
@@ -18,7 +36,7 @@ initializeApp({
 
 const db = getFirestore();
 
-// Bot tokenni .env faylidan olish
+// 2. TELEGRAM BOT TOKEN ULANISHI
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 
 if (!BOT_TOKEN) {
@@ -28,7 +46,7 @@ if (!BOT_TOKEN) {
 
 const bot = new Telegraf(BOT_TOKEN);
 
-// Kanallar ro'yxati va ID/usernamelari
+// Kanallar ro'yxati va ID/usernamelari (AvtoTek)
 const MARKET_CHANNEL_ID = "@DataBaseForAvtoTek"; // Bozor postlari kanali
 const AUCTION_CHANNEL_ID = "@AvtoTekAuksiyon"; // Auksion kanali
 const INSTALLMENT_CHANNEL_ID = "@avtotekfornasiyasavdo"; // Nasiya savdo kanali
