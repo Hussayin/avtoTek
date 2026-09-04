@@ -24,7 +24,7 @@ const MenuBar = () => {
 
           {/* Sarlavha */}
           <span className="text-sm font-semibold leading-3 text-slate-800 text-center">
-            Sotib olish
+            Bozor
           </span>
         </NavLink>
         <NavLink

@@ -75,6 +75,9 @@ const Home = () => {
   // 2. Bugun va kecha joylangan mashinalarni filtrlash
   const dailyCars = marketCars.filter((car) => isTodayOrYesterday(car));
 
+  // 3. Agar bugun va kechagi mashinalar bo'lsa shularni, yo'q bo'lsa barcha mashinalarni ko'rsatish
+  const displayCars = dailyCars.length > 0 ? dailyCars : marketCars;
+
   return (
     <div>
       <Navbar />
@@ -87,7 +90,9 @@ const Home = () => {
 
       <div className="px-3 mt-2 pb-20">
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-lg font-bold text-slate-900">Kun takliflari</h2>
+          <h2 className="text-lg font-bold text-slate-900">
+            {dailyCars.length > 0 ? "Kun takliflari" : "Barcha takliflar"}
+          </h2>
           <button
             type="button"
             onClick={refresh}
@@ -109,15 +114,15 @@ const Home = () => {
               />
             ))}
           </div>
-        ) : dailyCars.length > 0 ? (
+        ) : displayCars.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-            {dailyCars.map((car) => (
+            {displayCars.map((car) => (
               <CarCard key={car.id} car={car} />
             ))}
           </div>
         ) : (
           <div className="text-center py-10 text-slate-400 text-sm">
-            Bugun va kecha uchun e'lonlar topilmadi.
+            E'lonlar topilmadi.
           </div>
         )}
       </div>
