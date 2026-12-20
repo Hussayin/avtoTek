@@ -29,18 +29,21 @@ const MenuBar = () => {
         </NavLink>
         <NavLink
           to="/sell"
-          className="flex  flex-col items-center justify-center p-3 bg-white rounded-2xl border-3 border-slate-100 shadow-sm hover:shadow-md active:scale-95 transition-all duration-200 group"
+          className="flex  flex-col items-center justify-center p-3 rounded-2xl border-3 border-slate-100 shadow-sm hover:shadow-md active:scale-95 transition-all duration-200 group"
         >
           {/* Ikonka orqa foni va o'zi */}
           <div
-            className={`w-12 h-12 rounded-full flex items-center justify-center mb-2.5 bg-emerald-50 group-hover:scale-110 transition-transform duration-200`}
+            className={`w-14 object-contain rounded-[4px] h-12  flex items-center justify-center mb-2.5 bg-black p-[2px]  group-hover:scale-110 transition-transform duration-200`}
           >
-            <LuPlus className={`text-2xl text-slate-800`} />
+            <img
+              src="https://i.ibb.co/MkymPq1B/photo-1797763399422-0.jpg"
+              alt=""
+            />
           </div>
 
           {/* Sarlavha */}
           <span className="text-sm font-semibold leading-3 text-slate-800 text-center">
-            Tez sotish
+            Seven Motors
           </span>
         </NavLink>
         <NavLink

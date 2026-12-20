@@ -38,15 +38,22 @@ const BottomNav = () => {
           <span className="text-[10px]">Bozor</span>
         </NavLink>
 
-        {/* 3. Sotish (O'rtadagi katta tugma) */}
-        <div className="flex-1 flex justify-center items-center relative -top-4">
-          <NavLink
-            to="/sell"
-            className="w-13 h-13 bg-linear-to-tr from-blue-600 to-blue-500 rounded-full flex flex-col items-center justify-center text-white shadow-lg shadow-blue-500/30 hover:scale-105 active:scale-95 transition-all duration-200 border-4 border-slate-50"
-          >
-            <LuPlus className="text-2xl" />
-          </NavLink>
-        </div>
+        <NavLink
+          to="/sell"
+          className={({ isActive }) =>
+            `flex flex-col items-center justify-center flex-1 py-1 transition-all duration-200 ${
+              isActive
+                ? "text-blue-600 font-semibold"
+                : "text-slate-400 hover:text-slate-600"
+            }`
+          }
+        >
+          <img
+            src="https://i.ibb.co/MkymPq1B/photo-1797763399422-0.jpg"
+            alt=""
+            className="h-[40px] rounded-[6px] p-[4px]  bg-white"
+          />
+        </NavLink>
 
         {/* 4. Likelar */}
         <NavLink
