@@ -27,6 +27,8 @@ if (!BOT_TOKEN) {
   process.exit(1);
 }
 
+const SALON_CHANNEL_USERNAME = "forAvtoTekVsAvtoSalon";
+
 const bot = new Telegraf(BOT_TOKEN);
 
 // Post matnini pars (tahlil) qilish funksiyasi
@@ -41,6 +43,7 @@ function parseCarPost(text, messageId) {
 
   let isAuction = false;
   let isInstallment = false;
+  let isSalon = false;
   let type = "market";
 
   const images = [];
@@ -54,10 +57,17 @@ function parseCarPost(text, messageId) {
       const typeValue = trimmedLine.split(":")[1].trim().toLowerCase();
       if (typeValue === "auction") {
         isAuction = true;
+        isSalon = false;
         type = "auction";
       } else if (typeValue === "installment") {
         isInstallment = true;
+        isSalon = false;
         type = "installment";
+      } else if (typeValue === "salon") {
+        isSalon = true;
+        isAuction = false;
+        isInstallment = false;
+        type = "salon";
       } else {
         type = "market";
       }
@@ -65,12 +75,21 @@ function parseCarPost(text, messageId) {
 
     if (trimmedLine.includes("🔥 AUKSION POSTI 🔥")) {
       isAuction = true;
+      isSalon = false;
       type = "auction";
     }
 
     if (trimmedLine.includes("🏦 NASIYA POSTI 🏦")) {
       isInstallment = true;
+      isSalon = false;
       type = "installment";
+    }
+
+    if (trimmedLine.includes("🏢 SALON POSTI 🏢")) {
+      isSalon = true;
+      isAuction = false;
+      isInstallment = false;
+      type = "salon";
     }
 
     // Umumiy va Nasiya maydonlari
@@ -78,6 +97,8 @@ function parseCarPost(text, messageId) {
       data.carId = trimmedLine.replace("ID:", "").trim();
     if (trimmedLine.startsWith("Holat:"))
       data.status = trimmedLine.replace("Holat:", "").trim();
+    if (trimmedLine.startsWith("Salon:"))
+      data.salonName = trimmedLine.replace("Salon:", "").trim();
     if (trimmedLine.startsWith("Nomi:"))
       data.name = trimmedLine.replace("Nomi:", "").trim();
     if (trimmedLine.startsWith("VIN:"))
@@ -142,6 +163,7 @@ function parseCarPost(text, messageId) {
 
   data.isAuction = isAuction;
   data.isInstallment = isInstallment;
+  data.isSalon = isSalon;
   data.type = type;
   data.images = images;
 
@@ -173,6 +195,9 @@ bot.on(["message", "channel_post", "edited_channel_post"], async (ctx) => {
       return;
     }
 
+    const chatUsername = (post.chat?.username || "").toLowerCase();
+    carData.sourceChannel = chatUsername || null;
+
     if (carData.isAuction) {
       await db
         .collection("auctions")
@@ -185,6 +210,19 @@ bot.on(["message", "channel_post", "edited_channel_post"], async (ctx) => {
         .doc(`post_${post.message_id}`)
         .set(carData, { merge: true });
       console.log(`🏦 Nasiya mashina saqlandi: post_${post.message_id}`);
+    } else if (
+      carData.isSalon ||
+      chatUsername === SALON_CHANNEL_USERNAME.toLowerCase()
+    ) {
+      carData.isSalon = true;
+      carData.type = "salon";
+      await db
+        .collection("salon_cars")
+        .doc(`post_${post.message_id}`)
+        .set(carData, { merge: true });
+      console.log(
+        `🏢 Avto salon mashina saqlandi (@${SALON_CHANNEL_USERNAME}): post_${post.message_id}`
+      );
     } else {
       await db
         .collection("cars")

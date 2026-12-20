@@ -38,8 +38,9 @@ const BottomNav = () => {
           <span className="text-[10px]">Bozor</span>
         </NavLink>
 
+        {/* 3. Seven Motors (Avto salon) */}
         <NavLink
-          to="/sell"
+          to="/salon"
           className={({ isActive }) =>
             `flex flex-col items-center justify-center flex-1 py-1 transition-all duration-200 ${
               isActive
@@ -50,7 +51,7 @@ const BottomNav = () => {
         >
           <img
             src="https://i.ibb.co/MkymPq1B/photo-1797763399422-0.jpg"
-            alt=""
+            alt="Seven Motors"
             className="h-[40px] rounded-[6px] p-[4px]  bg-white"
           />
         </NavLink>

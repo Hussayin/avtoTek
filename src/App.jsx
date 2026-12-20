@@ -12,6 +12,7 @@ import LikedProduct from "./pages/LikedProduct";
 import Bozor from "./pages/Bozor";
 import Admin from "./pages/Admin";
 import InstallmentPage from "./pages/InstallmentPage"; // YANGI QO'SHILDI
+import SalonPage from "./pages/SalonPage"; // AVTO SALON (7MOTORS) SAHIFASI
 
 // Auksion Moduli Sahifalari va Komponentlari
 import AuctionPage from "./auction/pages/AuctionPage";
@@ -37,6 +38,8 @@ const App = () => {
         <Route path="/about" element={<About />} />
         <Route path="/sell" element={<SellCar />} />
         <Route path="/bozor" element={<Bozor />} />
+        <Route path="/salon" element={<SalonPage />} />
+        <Route path="/seven-motors" element={<SalonPage />} />
         <Route path="/nasiya" element={<InstallmentPage />} />{" "}
         {/* YANGI ROUTE */}
         <Route path="/favorites" element={<LikedProduct />} />

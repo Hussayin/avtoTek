@@ -67,9 +67,13 @@ const Home = () => {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // 1. Faqat auksion bo'lmagan oddiy mashinalarni ajratish
+  // 1. Faqat auksion va salon bo'lmagan oddiy mashinalarni ajratish
   const marketCars = cars.filter(
-    (car) => !car.isAuction && car.type !== "auction"
+    (car) =>
+      !car.isAuction &&
+      car.type !== "auction" &&
+      !car.isSalon &&
+      car.type !== "salon"
   );
 
   // 2. Bugun va kecha joylangan mashinalarni filtrlash

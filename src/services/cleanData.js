@@ -50,6 +50,7 @@ const bot = new Telegraf(BOT_TOKEN);
 const MARKET_CHANNEL_ID = "@DataBaseForAvtoTek"; // Bozor postlari kanali
 const AUCTION_CHANNEL_ID = "@AvtoTekAuksiyon"; // Auksion kanali
 const INSTALLMENT_CHANNEL_ID = "@avtotekfornasiyasavdo"; // Nasiya savdo kanali
+const SALON_CHANNEL_ID = "@forAvtoTekVsAvtoSalon"; // Avto salon kanali
 
 // Universal tozalash funksiyasi
 async function cleanupCollection(collectionName, channelId) {
@@ -104,8 +105,11 @@ async function cleanupAllData() {
     // 3. Nasiya savdo mashinalari
     await cleanupCollection("installment_cars", INSTALLMENT_CHANNEL_ID);
 
+    // 4. Avto salon mashinalari
+    await cleanupCollection("salon_cars", SALON_CHANNEL_ID);
+
     console.log(
-      "\n🎉🎉 Barcha (bozor + auksion + nasiya) test ma'lumotlari muvaffaqiyatli o'chirildi!"
+      "\n🎉🎉 Barcha (bozor + auksion + nasiya + salon) test ma'lumotlari muvaffaqiyatli o'chirildi!"
     );
   } catch (error) {
     console.error("❌ O'chirishda xatolik yuz berdi:", error);
