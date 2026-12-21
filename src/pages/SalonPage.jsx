@@ -45,11 +45,20 @@ const SalonPage = () => {
 
       <div className="px-3 mt-2 pb-20">
         <div className="flex items-center justify-between mb-2">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Avto salon</h2>
-            <p className="text-xs text-slate-400">
-              {salonCars.length} ta e'lon
-            </p>
+          <div className=" ">
+            <div>
+              <img
+                src="https://i.ibb.co/MkymPq1B/photo-1797763399422-0.jpg"
+                alt=""
+                className=" h-[30px]"
+              />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Seven Motors</h2>
+              <p className="text-xs text-slate-400">
+                {salonCars.length} ta e'lon
+              </p>
+            </div>
           </div>
 
           <button
